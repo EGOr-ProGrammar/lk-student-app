@@ -48,6 +48,7 @@ fun LoginScreen(
         OutlinedSecureTextField(
             state = password,
             modifier = form.focusRequester(passwordFocus),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(Tokens.gap),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             onKeyboardAction = { keyboard?.hide(); onSubmit() },
             enabled = !state.busy,
