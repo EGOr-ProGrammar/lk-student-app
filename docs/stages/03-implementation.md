@@ -1,0 +1,16 @@
+# Имплементация Android
+
+База dev — 547ae88, рабочая ветка feat/03-implementation. Каталог Kotlin — shared/src/commonMain/kotlin/com/egorroman/studentaccount, если в таблице не указан иной. Сначала реализовать 15 запросов по docs/api-contract.md, затем подключить их по вертикальным срезам.
+
+| Файлы | Срез и проверка |
+|---|---|
+| data/repository/KtorRepositories.kt, androidHostTest/RepositoryContractTest.kt | Auth, Profile, Academic, Attendance, Grades. Проверить относительные пути, HTTP-методы, query, bearer, тела, статусы и DTO через MockEngine |
+| feature/auth/LoginViewModel.kt, LoginScreen.kt, feature/profile/ProfileScreen.kt | Вход, восстановление, повтор загрузки профиля, выход и выбор роли через /me. Проверить полевые ошибки, истечение, повтор отправки и запрет admin |
+| feature/schedule/ScheduleViewModel.kt, ScheduleScreen.kt, LessonScreen.kt | День/неделя, календарь, кеш, актуальная карточка и отметка. Проверить переключения диапазона, кеш после ошибки и отмену старых запросов |
+| feature/attendance/AttendanceJournalScreen.kt и feature/ResourceViewModel.kt | Журнал из серверного списка, изменение одной отметки, сохранение строки по ID и ошибки |
+| feature/grades/GradeScreens.kt и GradeEditorViewModel.kt | Дисциплины, журнал, создание/изменение; привязка к ID, сохранение формы при 422, сверка при неопределённом результате POST |
+| feature/diary/DiaryScreens.kt | Семестр, дисциплины и оценки; пустые списки и ошибки доступны через общий компонент загрузки |
+| App.kt, androidApp/build.gradle.kts, MainActivity.kt, README.md | Запуск без макетов в runtime, Koin Dashboard и переключение аккаунтов. Настройка HTTPS через Gradle. Локальные фикстуры в тестах и Preview |
+| androidHostTest и androidDeviceTest | Тесты состояния, HTTP и Android UI. Сборка APK, JVM-тесты и инструментальные проверки до fast-forward в dev |
+
+Точный URL стенда передаётся при сборке, вход без настройки недоступен. Контрактные проверки подтверждают запросы к незавершённым маршрутам; сквозной прогон со стендом относится к этапу 4.
