@@ -28,6 +28,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -118,11 +120,43 @@ class MvpFlowTest {
         }
     }
 
+    @Test
+    fun logoutClearsRoleBeforeAnotherAccountSignsIn() {
+        Fixture(staff = false).use { fixture ->
+            runComposeUiTest {
+                setContent { StudentApplication(fixture.services) }
+                awaitText("Логин")
+                onNodeWithText("Логин").performTextInput("student")
+                onNodeWithText("Пароль").performTextInput("wrong")
+                onNodeWithText("Войти").performClick()
+                awaitText("Войдите снова или проверьте логин и пароль")
+                onNodeWithText("Дневник").assertDoesNotExist()
+                onNodeWithText("Пароль").performTextReplacement("secret")
+                onNodeWithText("Войти").performClick()
+                awaitText("Дневник")
+                onNodeWithText("Профиль").performClick()
+                awaitText("Иван Петров")
+                onNodeWithContentDescription("Выйти из аккаунта").performClick()
+                awaitText("Логин")
+                onNodeWithText("Дневник").assertDoesNotExist()
+                onNodeWithText("Иван Петров").assertDoesNotExist()
+                onNodeWithText("Логин").performTextReplacement("staff")
+                onNodeWithText("Пароль").performTextInput("secret")
+                onNodeWithText("Войти").performClick()
+                awaitText("Дисциплины")
+                onNodeWithText("Дневник").assertDoesNotExist()
+                onNodeWithText("Профиль").performClick()
+                awaitText("Мария Иванова")
+            }
+        }
+    }
+
     private fun ComposeUiTest.awaitText(text: String) {
         waitUntil(timeoutMillis = 12_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private class Fixture(private val staff: Boolean) : AutoCloseable {
+    private class Fixture(staff: Boolean) : AutoCloseable {
+        private val signedInAsStaff = AtomicBoolean(staff)
         private val context = InstrumentationRegistry.getInstrumentation().targetContext
         private val directory = Files.createTempDirectory(context.cacheDir.toPath(), "mvp").toFile()
         private val storageScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -131,7 +165,7 @@ class MvpFlowTest {
         val checkIns = AtomicInteger()
         val writes = AtomicInteger()
         val edits = AtomicInteger()
-        private val savedValue = java.util.concurrent.atomic.AtomicReference("5")
+        private val savedValue = AtomicReference("5")
         val corrections = AtomicInteger()
         private val term = """{"id":"term","name":"Осенний семестр","start":"2026-09-01","end":"2027-01-31"}"""
         private val course = """{"id":"course","subject":{"id":"subject","name":"Математика"},"group":{"id":"group","name":"Группа"},"teacher":{"id":"staff","name":"Мария Иванова"},"termId":"term"}"""
@@ -141,12 +175,24 @@ class MvpFlowTest {
             val route = request.url.encodedPath.removePrefix("/api/v1/")
             val headers = headersOf(HttpHeaders.ContentType, "application/json")
             val body = when (route) {
-                "auth/login" -> """{"accessToken":"access","refreshToken":"refresh","expiresAt":"2027-01-01T00:00:00Z"}"""
-                "me" -> if (staff) """{"id":"staff","fullName":"Мария Иванова","role":"staff","group":null,"year":null}"""
+                "auth/login" -> {
+                    val input = Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
+                    if (input.getValue("password").jsonPrimitive.content != "secret") {
+                        return@MockEngine respond(
+                            """{"code":"UNAUTHENTICATED","message":"Неверный пароль","fieldErrors":{}}""",
+                            HttpStatusCode.Unauthorized,
+                            headers,
+                        )
+                    }
+                    signedInAsStaff.set(input.getValue("identifier").jsonPrimitive.content == "staff")
+                    """{"accessToken":"access","refreshToken":"refresh","expiresAt":"2027-01-01T00:00:00Z"}"""
+                }
+                "auth/logout" -> return@MockEngine respond("", HttpStatusCode.NoContent)
+                "me" -> if (signedInAsStaff.get()) """{"id":"staff","fullName":"Мария Иванова","role":"staff","group":null,"year":null}"""
                     else """{"id":"student","fullName":"Иван Петров","role":"student","group":{"id":"group","name":"Группа"},"year":2}"""
                 "terms" -> "[$term]"
                 "me/courses" -> "[$course]"
-                "me/lessons" -> """[{"id":"lesson","course":$course,"startsAt":"2026-12-11T09:00:00+03:00","endsAt":"2026-12-11T10:00:00+03:00","place":"318","canCheckIn":${!staff},"myAttendance":null}]"""
+                "me/lessons" -> """[{"id":"lesson","course":$course,"startsAt":"2026-12-11T09:00:00+03:00","endsAt":"2026-12-11T10:00:00+03:00","place":"318","canCheckIn":${!signedInAsStaff.get()},"myAttendance":null}]"""
                 "lessons/lesson/attendance/me" -> {
                     checkIns.incrementAndGet()
                     """{"person":$student,"status":"present","updatedAt":null}"""
