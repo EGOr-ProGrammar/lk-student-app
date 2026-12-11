@@ -14,8 +14,8 @@ sealed interface Route : NavKey {
     @Serializable data class Lesson(val id: String, val date: String) : Route
     @Serializable data class AttendanceJournal(val lessonId: String, val date: String) : Route
     @Serializable data class DiaryCourse(val courseId: String, val termId: String) : Route
-    @Serializable data class Gradebook(val courseId: String) : Route
-    @Serializable data class GradeEditor(val courseId: String, val gradeId: String? = null) : Route
+    @Serializable data class Gradebook(val courseId: String, val termId: String? = null) : Route
+    @Serializable data class GradeEditor(val courseId: String, val gradeId: String? = null, val termId: String? = null) : Route
 }
 
 fun roleTabs(role: Role?): List<Route> = when (role) {

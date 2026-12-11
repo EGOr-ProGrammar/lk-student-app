@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.egorroman.studentaccount.design.StudentTheme
 import com.egorroman.studentaccount.design.Tokens
@@ -44,7 +46,11 @@ private fun StaffShellPreview() {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-internal fun DesignNavigation(role: Role?, onLogout: () -> Unit = {}) {
+internal fun DesignNavigation(
+    role: Role?,
+    onLogout: () -> Unit = {},
+    content: (@Composable (Route, (Route) -> Unit, () -> Unit) -> Unit)? = null,
+) {
     val tabs = roleTabs(role)
     val root = tabs.firstOrNull() ?: Route.Login
     var selected by rememberSaveable(role) { mutableIntStateOf(0) }
@@ -104,6 +110,7 @@ internal fun DesignNavigation(role: Role?, onLogout: () -> Unit = {}) {
                     backStack = stack,
                     onBack = ::back,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
+                    entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                     sceneStrategies = listOf(rememberListDetailSceneStrategy<Route>()),
                     entryProvider = { route ->
                         val metadata = when (route) {
@@ -111,7 +118,14 @@ internal fun DesignNavigation(role: Role?, onLogout: () -> Unit = {}) {
                             is Route.Lesson, is Route.Gradebook, is Route.DiaryCourse -> ListDetailSceneStrategy.detailPane()
                             else -> emptyMap()
                         }
-                        NavEntry(route, metadata = metadata) { Destination(route, role, ::open) }
+                        NavEntry(route, metadata = metadata) {
+                            if (content == null) Destination(route, role, ::open)
+                            else Column(
+                                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(Tokens.screen),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(Tokens.gap),
+                            ) { content(route, ::open, ::back) }
+                        }
                     },
                 )
             }

@@ -28,6 +28,7 @@ android {
     }
 
     defaultConfig {
+        manifestPlaceholders["studentAccountApiBaseUrl"] = providers.gradleProperty("studentApiBaseUrl").orElse("").get()
         applicationId = "com.egorroman.studentaccount"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
