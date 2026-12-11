@@ -1,0 +1,160 @@
+package com.egorroman.studentaccount
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.test.platform.app.InstrumentationRegistry
+import com.egorroman.studentaccount.data.local.*
+import com.egorroman.studentaccount.data.remote.ApiRequests
+import com.egorroman.studentaccount.data.remote.createApiClient
+import com.egorroman.studentaccount.data.repository.*
+import com.egorroman.studentaccount.domain.model.Session
+import com.egorroman.studentaccount.domain.repository.SessionStore
+import com.egorroman.studentaccount.feature.FeatureServices
+import com.egorroman.studentaccount.feature.StudentApplication
+import com.egorroman.studentaccount.platform.CampusTime
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import java.nio.file.Files
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+@OptIn(ExperimentalTestApi::class)
+class MvpFlowTest {
+    @Test
+    fun studentSignsInChecksInAndReadsDiary() {
+        Fixture(staff = false).use { fixture ->
+            runComposeUiTest {
+                setContent { StudentApplication(fixture.services) }
+                awaitText("Логин")
+                onNodeWithText("Логин").performTextInput("student")
+                onNodeWithText("Пароль").performTextInput("secret")
+                onNodeWithText("Войти").performClick()
+                awaitText("Математика")
+                onNodeWithText("Математика").performClick()
+                awaitText("Отметиться")
+                onNodeWithText("Отметиться").performClick()
+                awaitText("Присутствует")
+                onNodeWithText("Дневник").performClick()
+                awaitText("Математика")
+                onNodeWithText("Математика").performClick()
+                awaitText("Контрольная")
+                onNodeWithText("5").assertIsDisplayed()
+            }
+            assertEquals(1, fixture.checkIns.get())
+        }
+    }
+
+    @Test
+    fun staffSignsInAndCreatesGrade() {
+        Fixture(staff = true).use { fixture ->
+            runComposeUiTest {
+                setContent { StudentApplication(fixture.services) }
+                awaitText("Логин")
+                onNodeWithText("Логин").performTextInput("staff")
+                onNodeWithText("Пароль").performTextInput("secret")
+                onNodeWithText("Войти").performClick()
+                awaitText("Дисциплины")
+                onNodeWithText("Дисциплины").performClick()
+                awaitText("Математика")
+                onNodeWithText("Математика").performClick()
+                awaitText("Добавить оценку")
+                onNodeWithText("Добавить оценку").performClick()
+                awaitText("Выбрать студента")
+                onNodeWithText("Выбрать студента").performClick()
+                awaitText("Иван Петров")
+                onNodeWithText("Иван Петров").performClick()
+                onNodeWithText("Название работы").performTextInput("Контрольная")
+                onNode(hasText("Оценка") and hasSetTextAction()).performTextInput("5")
+                onNodeWithText("Сохранить оценку").performScrollTo().performClick()
+                awaitText("Добавить оценку")
+                awaitText("Контрольная")
+                onNodeWithText("5").assertIsDisplayed()
+            }
+            assertEquals(1, fixture.writes.get())
+        }
+    }
+
+    private fun ComposeUiTest.awaitText(text: String) {
+        waitUntil(timeoutMillis = 12_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private class Fixture(private val staff: Boolean) : AutoCloseable {
+        private val context = InstrumentationRegistry.getInstrumentation().targetContext
+        private val directory = Files.createTempDirectory(context.cacheDir.toPath(), "mvp").toFile()
+        private val storageScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val database = Room.inMemoryDatabaseBuilder<StudentDatabase>(context)
+            .setDriver(BundledSQLiteDriver()).build()
+        val checkIns = AtomicInteger()
+        val writes = AtomicInteger()
+        private val term = """{"id":"term","name":"Осенний семестр","start":"2026-09-01","end":"2027-01-31"}"""
+        private val course = """{"id":"course","subject":{"id":"subject","name":"Математика"},"group":{"id":"group","name":"Группа"},"teacher":{"id":"staff","name":"Мария Иванова"},"termId":"term"}"""
+        private val student = """{"id":"student","name":"Иван Петров"}"""
+        private val grade = """{"id":"grade","courseId":"course","data":{"studentId":"student","title":"Контрольная","value":"5","date":"2026-12-11"}}"""
+        private val engine = MockEngine { request ->
+            val route = request.url.encodedPath.removePrefix("/api/v1/")
+            val headers = headersOf(HttpHeaders.ContentType, "application/json")
+            val body = when (route) {
+                "auth/login" -> """{"accessToken":"access","refreshToken":"refresh","expiresAt":"2027-01-01T00:00:00Z"}"""
+                "me" -> if (staff) """{"id":"staff","fullName":"Мария Иванова","role":"staff","group":null,"year":null}"""
+                    else """{"id":"student","fullName":"Иван Петров","role":"student","group":{"id":"group","name":"Группа"},"year":2}"""
+                "terms" -> "[$term]"
+                "me/courses" -> "[$course]"
+                "me/lessons" -> """[{"id":"lesson","course":$course,"startsAt":"2026-12-11T09:00:00+03:00","endsAt":"2026-12-11T10:00:00+03:00","place":"318","canCheckIn":${!staff},"myAttendance":null}]"""
+                "lessons/lesson/attendance/me" -> {
+                    checkIns.incrementAndGet()
+                    """{"person":$student,"status":"present","updatedAt":null}"""
+                }
+                "courses/course/students" -> "[$student]"
+                "courses/course/grades" -> if (request.method == HttpMethod.Post) {
+                    check(request.body.toByteArray().decodeToString().contains("Контрольная"))
+                    writes.incrementAndGet()
+                    return@MockEngine respond(grade, HttpStatusCode.Created, headers)
+                } else if (writes.get() > 0) "[$grade]" else "[]"
+                "me/diary" -> """{"term":$term,"courses":[$course],"current":[$grade]}"""
+                else -> error("Unexpected API route: $route")
+            }
+            respond(body, headers = headers)
+        }
+        private val sessions = object : SessionStore {
+            private var current: Session? = null
+            override suspend fun read() = current
+            override suspend fun replace(session: Session?) { current = session }
+            override suspend fun compareAndReplace(expected: Session, replacement: Session?): Boolean {
+                if (current != expected) return false
+                current = replacement
+                return true
+            }
+        }
+        private val client = createApiClient(engine, "https://example.test/api/v1/")
+        private val api = ApiRequests(client, sessions)
+        val services = FeatureServices(
+            KtorAuthRepository(api), KtorProfileRepository(api), KtorAcademicRepository(api),
+            KtorAttendanceRepository(api), KtorGradesRepository(api), sessions, database.schedule(),
+            ScheduleCache(database),
+            SchedulePreferences(PreferenceDataStoreFactory.create(scope = storageScope) {
+                directory.resolve("test.preferences_pb")
+            }),
+            CampusTime(clock = object : Clock {
+                override fun now() = Instant.parse("2026-12-11T06:00:00Z")
+            }),
+        )
+
+        override fun close() {
+            storageScope.cancel()
+            client.close()
+            database.close()
+        }
+    }
+}
