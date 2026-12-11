@@ -14,3 +14,13 @@
 | androidHostTest и androidDeviceTest | Тесты состояния, HTTP и Android UI. Сборка APK, JVM-тесты и инструментальные проверки до fast-forward в dev |
 
 Точный URL стенда передаётся при сборке, вход без настройки недоступен. Контрактные проверки подтверждают запросы к незавершённым маршрутам; сквозной прогон со стендом относится к этапу 4.
+
+## Реализация
+
+- KtorRepositories.kt подключает все мобильные методы. RepositoryContractTest.kt проверяет 15 обменов HTTP, включая JSON и отсутствие тела для самостоятельной отметки.
+- StudentApplication.kt связывает ролевые экраны и ViewModel с реальным графом Android. MainActivity.kt читает URL из manifest placeholder. Команда с параметром studentApiBaseUrl приведена в README.
+- LoginViewModel.kt и LoginScreen.kt обслуживают вход, ответ /me, повтор получения профиля и выход. ScheduleViewModel.kt получает расписание и обновляет кеш. LessonViewModel.kt и AttendanceJournalScreen.kt обслуживают обе роли посещаемости.
+- GradeEditorViewModel.kt сохраняет поля формы при ошибке, блокирует дубли и предлагает сверить журнал после неопределённого POST. GradeScreens.kt, DiaryScreens.kt и ProfileScreen.kt получают данные репозиториев и передают ID через Nav3.
+- MvpPreviews.kt содержит отдельные примеры экранов. Android MvpFlowTest.kt подставляет HTTP-ответы в тот же UI и проверяет цепочки студента и преподавателя.
+
+Стенд с HTTPS, реальными аккаунтами и всеми маршрутами не задан. Реальный сквозной прогон, полный набор экранных размеров и визуальная проверка матрицы Preview остаются для приёмки.

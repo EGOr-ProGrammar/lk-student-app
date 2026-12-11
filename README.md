@@ -33,3 +33,12 @@ On Windows run:
 
 Run the second command with an API 31+ emulator or connected device visible to adb.
 The APK is at androidApp/build/outputs/apk/debug/androidApp-debug.apk.
+## Connect Android to the pilot API
+
+Set the HTTPS base URL ending in /api/v1/ with the Gradle property studentApiBaseUrl.
+Example on Windows:
+
+    gradlew.bat :androidApp:assembleDebug "-PstudentApiBaseUrl=https://your-staging-host/api/v1/"
+
+Use the reachable staging hostname. The APK with no property displays a configuration
+message. The Android instrumentation tests inject MockEngine and run without a staging server.
