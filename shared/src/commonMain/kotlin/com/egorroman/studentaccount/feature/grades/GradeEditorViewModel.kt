@@ -34,7 +34,8 @@ class GradeEditorViewModel(
     val title = TextFieldState()
     val value = TextFieldState()
     private var studentId by mutableStateOf<String?>(null)
-    private var date by mutableStateOf(services.time.today())
+    private val initialDate = services.time.today()
+    private var date by mutableStateOf(initialDate)
     private var original: Grade? = null
     private var course: Course? = null
     private val current = MutableStateFlow(GradeEditorState(date = date))
@@ -80,6 +81,13 @@ class GradeEditorViewModel(
             value.edit { replace(0, length, existing.data.value) }
         }
         return services.grades.students(courseId)
+    }
+
+    fun hasChanges(): Boolean {
+        val existing = original?.data
+        return title.text.toString() != existing?.title.orEmpty() ||
+            value.text.toString() != existing?.value.orEmpty() ||
+            studentId != existing?.studentId || date != (existing?.date ?: initialDate)
     }
 
     fun save() {

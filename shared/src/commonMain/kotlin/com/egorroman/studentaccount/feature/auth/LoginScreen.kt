@@ -1,6 +1,11 @@
 package com.egorroman.studentaccount.feature.auth
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material3.*
@@ -29,12 +34,22 @@ fun LoginScreen(
     val form = Modifier.widthIn(max = 480.dp).fillMaxWidth()
     val fields = (state.error as? AppError.Validation)?.fields.orEmpty()
     var visible by remember { mutableStateOf(false) }
+    val passwordFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     if (!state.retryProfile) {
-        AppTextField(identifier, "Логин", form, fields["identifier"]?.let { if (it == "invalid") "Введите логин" else it })
+        AppTextField(
+            identifier, "Логин", form,
+            fields["identifier"]?.let { if (it == "invalid") "Введите логин" else it },
+            enabled = !state.busy,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            onKeyboardAction = { passwordFocus.requestFocus() },
+        )
         val passwordError = fields["password"]?.let { if (it == "invalid") "Введите пароль" else it }
         OutlinedSecureTextField(
             state = password,
-            modifier = form,
+            modifier = form.focusRequester(passwordFocus),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            onKeyboardAction = { keyboard?.hide(); onSubmit() },
             enabled = !state.busy,
             label = { Text("Пароль") },
             isError = passwordError != null,

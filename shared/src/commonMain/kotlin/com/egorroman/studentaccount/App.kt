@@ -49,6 +49,7 @@ private fun StaffShellPreview() {
 internal fun DesignNavigation(
     role: Role?,
     onLogout: () -> Unit = {},
+    onLeaveEditor: ((() -> Unit) -> Unit)? = null,
     content: (@Composable (Route, (Route) -> Unit, () -> Unit) -> Unit)? = null,
 ) {
     val tabs = roleTabs(role)
@@ -71,6 +72,11 @@ internal fun DesignNavigation(
         if (stack.size > 1) setStack(stack.dropLast(1))
     }
 
+    fun leave(action: () -> Unit) {
+        if (stack.last() is Route.GradeEditor && onLeaveEditor != null) onLeaveEditor(action)
+        else action()
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val rail = maxWidth >= 600.dp
         Scaffold(
@@ -79,7 +85,7 @@ internal fun DesignNavigation(
                 TopAppBar(
                     title = { Text(title(stack.last())) },
                     navigationIcon = {
-                        if (stack.size > 1) AppIconAction(Res.drawable.symbol_arrow_back, "Назад", ::back)
+                        if (stack.size > 1) AppIconAction(Res.drawable.symbol_arrow_back, "Назад", { leave(::back) })
                     },
                     actions = {
                         if (stack.last() == Route.Profile) {
@@ -91,7 +97,7 @@ internal fun DesignNavigation(
             bottomBar = {
                 if (!rail && tabs.isNotEmpty()) NavigationBar {
                     tabs.forEachIndexed { index, tab ->
-                        NavigationBarItem(selected == index, { selected = index }, {
+                        NavigationBarItem(selected == index, { if (selected != index) leave { selected = index } }, {
                             Icon(painterResource(tabIcon(tab)), contentDescription = null)
                         }, label = { Text(title(tab)) })
                     }
@@ -101,14 +107,14 @@ internal fun DesignNavigation(
             Row(Modifier.fillMaxSize().padding(padding)) {
                 if (rail && tabs.isNotEmpty()) NavigationRail {
                     tabs.forEachIndexed { index, tab ->
-                        NavigationRailItem(selected == index, { selected = index }, {
+                        NavigationRailItem(selected == index, { if (selected != index) leave { selected = index } }, {
                             Icon(painterResource(tabIcon(tab)), contentDescription = null)
                         }, label = { Text(title(tab)) })
                     }
                 }
                 NavDisplay(
                     backStack = stack,
-                    onBack = ::back,
+                    onBack = { leave(::back) },
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                     sceneStrategies = listOf(rememberListDetailSceneStrategy<Route>()),

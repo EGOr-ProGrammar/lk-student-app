@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -11,10 +13,21 @@ import com.egorroman.studentaccount.design.Orange
 import com.egorroman.studentaccount.design.Tokens
 
 @Composable
-fun AppTextField(state: TextFieldState, label: String, modifier: Modifier = Modifier, error: String? = null) {
+fun AppTextField(
+    state: TextFieldState,
+    label: String,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+    enabled: Boolean = true,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
+) {
     OutlinedTextField(
         state = state, label = { Text(label) }, modifier = modifier,
         lineLimits = TextFieldLineLimits.SingleLine,
+        enabled = enabled,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
         isError = error != null,
         supportingText = error?.let { message -> { Text(message) } },
         shape = RoundedCornerShape(Tokens.gap),

@@ -1,6 +1,8 @@
 package com.egorroman.studentaccount.feature
 
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -30,15 +32,40 @@ fun StudentApplication(services: FeatureServices?, configurationError: String? =
             val profile = session.profile
             key(profile?.id) {
                 var gradesRevision by remember { mutableIntStateOf(0) }
-                DesignNavigation(role = profile?.role, onLogout = login::logout) { route, open, back ->
+                var editor by remember { mutableStateOf<GradeEditorViewModel?>(null) }
+                var pendingNavigation by remember { mutableStateOf<(() -> Unit)?>(null) }
+                DesignNavigation(
+                    role = profile?.role,
+                    onLogout = login::logout,
+                    onLeaveEditor = { action ->
+                        val currentEditor = editor
+                        if (currentEditor?.state?.value?.saving != true) {
+                            if (currentEditor?.hasChanges() == true) pendingNavigation = action else action()
+                        }
+                    },
+                ) { route, open, back ->
                     if (profile == null) {
                         LoginScreen(session, login.identifier, login.password, login::submit, login::logout)
                     } else {
                         StudentDestination(
                             route, profile, services, open, back, login::logout, gradesRevision,
-                            onGradeChanged = { gradesRevision++ },
+                            onGradeChanged = { gradesRevision++ }, onEditor = { editor = it },
                         )
                     }
+                }
+                pendingNavigation?.let { navigate ->
+                    AlertDialog(
+                        onDismissRequest = { pendingNavigation = null },
+                        title = { Text("Отбросить изменения?") },
+                        confirmButton = {
+                            TextButton(onClick = { pendingNavigation = null; navigate() }) {
+                                Text("Отбросить изменения")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingNavigation = null }) { Text("Продолжить редактирование") }
+                        },
+                    )
                 }
             }
         }
@@ -55,6 +82,7 @@ private fun StudentDestination(
     onSessionExpired: () -> Unit,
     gradesRevision: Int,
     onGradeChanged: () -> Unit,
+    onEditor: (GradeEditorViewModel?) -> Unit,
 ) {
     when (route) {
         Route.Login -> Unit
@@ -113,6 +141,10 @@ private fun StudentDestination(
             }
             val state by model.state.collectAsStateWithLifecycle()
             ExpiredSession(state.error, onSessionExpired)
+            DisposableEffect(model) {
+                onEditor(model)
+                onDispose { onEditor(null) }
+            }
             LaunchedEffect(state.saved) {
                 if (state.saved != null) {
                     onGradeChanged()
