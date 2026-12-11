@@ -65,6 +65,8 @@ class ApiRequests(
             AppResult.Failure(AppError.InvalidResponse)
         } catch (_: io.ktor.serialization.JsonConvertException) {
             AppResult.Failure(AppError.InvalidResponse)
+        } catch (_: io.ktor.client.call.NoTransformationFoundException) {
+            AppResult.Failure(AppError.InvalidResponse)
         } catch (_: IllegalArgumentException) {
             AppResult.Failure(AppError.InvalidResponse)
         }

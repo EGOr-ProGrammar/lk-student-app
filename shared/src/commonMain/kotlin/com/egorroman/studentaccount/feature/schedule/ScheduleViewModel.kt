@@ -29,6 +29,7 @@ data class ScheduleUiState(
 class ScheduleViewModel(private val profile: Profile, private val services: FeatureServices) : ViewModel() {
     private var date by mutableStateOf(services.time.today())
     private var revision by mutableIntStateOf(0)
+    private var previousSelection: ScheduleSelection? = null
     private var modeOverride by mutableStateOf<ScheduleMode?>(null)
     private val selection = combine(
         snapshotFlow { Triple(date, revision, modeOverride) },
@@ -40,6 +41,7 @@ class ScheduleViewModel(private val profile: Profile, private val services: Feat
         val from = range.from.toString()
         val to = range.to.toString()
         channelFlow {
+            send(ScheduleUiState(selected.date, selected.mode))
             val request = MutableStateFlow(ResourceState<Unit>())
             launch {
                 combine(
@@ -49,6 +51,14 @@ class ScheduleViewModel(private val profile: Profile, private val services: Feat
                 ) { lessons, days, result ->
                     ScheduleUiState(selected.date, selected.mode, lessons, days.minOfOrNull { it.lastFetchedAt }, result)
                 }.collect { send(it) }
+            }
+            val days = services.schedule.observeDays(profile.id, from, to).first()
+            val previous = previousSelection
+            previousSelection = selected
+            val shouldForce = previous == null || previous == selected || previous.revision != selected.revision
+            if (!shouldForce && services.scheduleCache.isFresh(days, range)) {
+                request.value = ResourceState(Unit, loading = false)
+                return@channelFlow
             }
             val ticket = services.scheduleCache.begin(profile.id, range)
             when (val result = services.academic.lessons(range)) {

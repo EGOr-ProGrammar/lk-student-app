@@ -3,6 +3,7 @@ package com.egorroman.studentaccount.feature.diary
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import com.egorroman.studentaccount.domain.model.*
 import com.egorroman.studentaccount.feature.ResourceContent
@@ -16,7 +17,7 @@ fun TermSelector(
     reload: () -> Unit,
     content: @Composable (Term) -> Unit,
 ) {
-    var selectedId by remember { mutableStateOf<String?>(null) }
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var expanded by remember { mutableStateOf(false) }
     ResourceContent(state, reload) { terms ->
         val active = terms.filter { today in it.start..it.end }
