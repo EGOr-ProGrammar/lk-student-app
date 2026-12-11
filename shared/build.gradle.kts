@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room3)
 }
 
 kotlin {
@@ -48,6 +50,12 @@ kotlin {
             implementation(libs.compose.uiTooling)
         }
         commonMain.dependencies {
+            implementation(libs.room.runtime)
+            implementation(libs.sqlite.bundled)
+            implementation(libs.datastore.preferences)
+            implementation(libs.nav3.ui)
+            implementation(libs.nav3.adaptive)
+            implementation(libs.nav3.viewmodel)
             implementation(libs.ktor.core)
             implementation(libs.ktor.content.negotiation)
             implementation(libs.ktor.json)
@@ -74,5 +82,10 @@ kotlin {
 }
 
 dependencies {
+    add("kspAndroid", libs.room.compiler)
     androidRuntimeClasspath(libs.compose.uiTooling)
+}
+
+room3 {
+    schemaDirectory(layout.projectDirectory.dir("schemas").asFile.path)
 }
