@@ -136,6 +136,7 @@ private fun Destination(route: Route, role: Role?, open: (Route) -> Unit) {
                     state = remember { androidx.compose.foundation.text.input.TextFieldState() },
                     modifier = form,
                     label = { Text("Пароль") },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(Tokens.gap),
                     textObfuscationMode = if (visible) androidx.compose.foundation.text.input.TextObfuscationMode.Visible
                     else androidx.compose.foundation.text.input.TextObfuscationMode.Hidden,
                     trailingIcon = {

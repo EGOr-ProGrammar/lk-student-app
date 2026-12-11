@@ -9,7 +9,7 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 fun AppIconAction(icon: DrawableResource, label: String, onClick: () -> Unit, enabled: Boolean = true) {
     TooltipBox(
-        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
     ) {

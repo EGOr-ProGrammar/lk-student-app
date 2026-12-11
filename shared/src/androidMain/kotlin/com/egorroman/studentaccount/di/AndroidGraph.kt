@@ -1,6 +1,9 @@
 package com.egorroman.studentaccount.di
 
 import android.content.Context
+import io.ktor.client.HttpClient
+import com.egorroman.studentaccount.data.local.ScheduleCache
+import com.egorroman.studentaccount.data.remote.ApiRequests
 import com.egorroman.studentaccount.data.local.StudentDatabase
 import com.egorroman.studentaccount.data.local.openSchedulePreferences
 import com.egorroman.studentaccount.data.local.openStudentDatabase
@@ -26,6 +29,8 @@ class AndroidPlatformModule {
     @Single fun schedulePreferences(context: Context) = openSchedulePreferences(context)
     @Single fun sessionStore(context: Context): SessionStore = AndroidSessionStore(context)
     @Single fun networkStatus(context: Context): NetworkStatus = AndroidNetworkStatus(context)
+    @Single fun scheduleCache(database: StudentDatabase) = ScheduleCache(database)
+    @Single fun api(client: HttpClient, sessions: SessionStore) = ApiRequests(client, sessions)
     @Single fun campusTime() = CampusTime()
     @Single fun http(configuration: ApiConfiguration) = createApiClient(OkHttp.create(), configuration.baseUrl)
 }
