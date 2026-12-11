@@ -1,0 +1,59 @@
+package com.egorroman.studentaccount.design.components
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.egorroman.studentaccount.design.Orange
+import com.egorroman.studentaccount.design.Tokens
+
+@Composable
+fun AppTextField(state: TextFieldState, label: String, modifier: Modifier = Modifier, error: String? = null) {
+    OutlinedTextField(
+        state = state, label = { Text(label) }, modifier = modifier,
+        lineLimits = TextFieldLineLimits.SingleLine,
+        isError = error != null,
+        supportingText = error?.let { message -> { Text(message) } },
+        shape = RoundedCornerShape(Tokens.gap),
+    )
+}
+
+@Composable
+fun AppButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
+    Button(onClick = onClick, modifier = modifier.heightIn(min = Tokens.touch), enabled = !busy) {
+        if (busy) {
+            CircularProgressIndicator(modifier = Modifier.size(Tokens.gap), color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.width(Tokens.small))
+        }
+        Text(label)
+    }
+}
+
+@Composable
+fun LessonCard(title: String, time: String, place: String, teacher: String, featured: Boolean, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(if (featured) Tokens.section else Tokens.screen),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(Modifier.padding(Tokens.screen), verticalArrangement = Arrangement.spacedBy(Tokens.small)) {
+            if (featured) HorizontalDivider(modifier = Modifier.width(Tokens.section), color = Orange)
+            Text(time, style = if (featured) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleMedium)
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(place, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(teacher, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+fun StatePane(message: String, modifier: Modifier = Modifier, retry: (() -> Unit)? = null) {
+    Column(modifier.padding(Tokens.screen), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+        Text(message, style = MaterialTheme.typography.bodyLarge)
+        if (retry != null) AppButton("Повторить загрузку", retry)
+    }
+}
