@@ -1,0 +1,79 @@
+package com.egorroman.studentaccount
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.test.platform.app.InstrumentationRegistry
+import com.egorroman.studentaccount.data.local.ScheduleDayEntity
+import com.egorroman.studentaccount.data.local.ScheduleLessonEntity
+import com.egorroman.studentaccount.data.local.StudentDatabase
+import com.egorroman.studentaccount.data.session.AndroidSessionStore
+import com.egorroman.studentaccount.design.StudentTheme
+import com.egorroman.studentaccount.domain.model.Role
+import com.egorroman.studentaccount.domain.model.Session
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Instant
+
+@OptIn(ExperimentalTestApi::class)
+class DesignIntegrationTest {
+    @Test
+    fun staffCanOpenLessonAndReturn() = runComposeUiTest {
+        setContent { StudentTheme { DesignNavigation(Role.Staff) } }
+        onNodeWithText("Методы разработки мобильных приложений").performClick()
+        onNodeWithText("Журнал пары").assertIsDisplayed()
+        onNodeWithContentDescription("Назад").performClick()
+        onNodeWithText("Методы разработки мобильных приложений").assertIsDisplayed()
+    }
+
+    @Test
+    fun loginPasswordToggleHasAccessibleName() = runComposeUiTest {
+        setContent { App() }
+        onNodeWithContentDescription("Показать пароль").performClick()
+        onNodeWithContentDescription("Скрыть пароль").assertIsDisplayed()
+    }
+
+    @Test
+    fun replacingEmptyDayClearsOnlyItsOwner() = runTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder<StudentDatabase>(context)
+            .setDriver(BundledSQLiteDriver()).build()
+        try {
+            val dao = database.schedule()
+            val date = "2026-12-11"
+            val lesson = ScheduleLessonEntity("owner", "lesson", date, "course", "Разработка", "Иван Петров",
+                "Группа", "2026-12-11T09:00:00Z", "2026-12-11T10:00:00Z", "318")
+            dao.replaceRange("owner", listOf(ScheduleDayEntity("owner", date, 1)), listOf(lesson))
+            dao.replaceRange("other", listOf(ScheduleDayEntity("other", date, 1)), listOf(lesson.copy(profileId = "other")))
+            dao.replaceRange("owner", listOf(ScheduleDayEntity("owner", date, 2)), emptyList())
+            assertEquals(emptyList(), dao.observeLessons("owner", date, date).first())
+            assertEquals(2L, dao.observeDays("owner", date, date).first().single().lastFetchedAt)
+            assertEquals(1, dao.observeLessons("other", date, date).first().size)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun sessionRoundTripUsesKeystore() = runTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val store = AndroidSessionStore(context)
+        val session = Session("test-access", "test-refresh", Instant.parse("2026-12-12T00:00:00Z"))
+        try {
+            store.replace(session)
+            assertEquals(session, store.read())
+        } finally {
+            store.replace(null)
+        }
+        assertNull(store.read())
+    }
+}
