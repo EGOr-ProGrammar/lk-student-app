@@ -133,7 +133,7 @@ private fun Destination(route: Route, role: Role?, open: (Route) -> Unit) {
                 val form = Modifier.widthIn(max = 480.dp).fillMaxWidth()
                 AppTextField(rememberTextFieldState(), "Логин", form)
                 OutlinedSecureTextField(
-                    state = rememberTextFieldState(),
+                    state = remember { androidx.compose.foundation.text.input.TextFieldState() },
                     modifier = form,
                     label = { Text("Пароль") },
                     textObfuscationMode = if (visible) androidx.compose.foundation.text.input.TextObfuscationMode.Visible
