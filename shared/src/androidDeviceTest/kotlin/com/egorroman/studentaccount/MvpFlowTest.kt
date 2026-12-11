@@ -20,6 +20,9 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.*
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -94,8 +97,23 @@ class MvpFlowTest {
                 awaitText("Добавить оценку")
                 awaitText("Контрольная")
                 onNodeWithText("5").assertIsDisplayed()
+
+                onNodeWithText("Контрольная").performScrollTo().performClick()
+                awaitText("Иван Петров")
+                onNodeWithText("Выбрать студента").assertDoesNotExist()
+                val valueField = onNode(hasText("Оценка") and hasSetTextAction())
+                valueField.performTextReplacement("9")
+                onNodeWithText("Сохранить оценку").performScrollTo().performClick()
+                awaitText("Допустимая оценка от 2 до 5")
+                valueField.assertTextContains("9")
+                onNodeWithText("Контрольная").assertExists()
+                valueField.performTextReplacement("4")
+                onNodeWithText("Сохранить оценку").performScrollTo().performClick()
+                awaitText("Добавить оценку")
+                onNodeWithText("4").assertIsDisplayed()
             }
             assertEquals(1, fixture.writes.get())
+            assertEquals(2, fixture.edits.get())
             assertEquals(1, fixture.corrections.get())
         }
     }
@@ -112,6 +130,8 @@ class MvpFlowTest {
             .setDriver(BundledSQLiteDriver()).build()
         val checkIns = AtomicInteger()
         val writes = AtomicInteger()
+        val edits = AtomicInteger()
+        private val savedValue = java.util.concurrent.atomic.AtomicReference("5")
         val corrections = AtomicInteger()
         private val term = """{"id":"term","name":"Осенний семестр","start":"2026-09-01","end":"2027-01-31"}"""
         private val course = """{"id":"course","subject":{"id":"subject","name":"Математика"},"group":{"id":"group","name":"Группа"},"teacher":{"id":"staff","name":"Мария Иванова"},"termId":"term"}"""
@@ -142,7 +162,21 @@ class MvpFlowTest {
                     check(request.body.toByteArray().decodeToString().contains("Контрольная"))
                     writes.incrementAndGet()
                     return@MockEngine respond(grade, HttpStatusCode.Created, headers)
-                } else if (writes.get() > 0) "[$grade]" else "[]"
+                } else if (writes.get() > 0) "[${gradeWithValue(savedValue.get())}]" else "[]"
+                "courses/course/grades/grade" -> {
+                    check(request.method == HttpMethod.Put)
+                    val input = Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
+                    check(input.getValue("studentId").jsonPrimitive.content == "student")
+                    val value = input.getValue("value").jsonPrimitive.content
+                    edits.incrementAndGet()
+                    if (value == "9") return@MockEngine respond(
+                        """{"code":"VALIDATION_ERROR","message":"Проверьте оценку","fieldErrors":{"value":"Допустимая оценка от 2 до 5"}}""",
+                        HttpStatusCode.UnprocessableEntity,
+                        headers,
+                    )
+                    savedValue.set(value)
+                    gradeWithValue(value)
+                }
                 "me/diary" -> """{"term":$term,"courses":[$course],"current":[$grade]}"""
                 else -> error("Unexpected API route: $route")
             }
@@ -171,6 +205,8 @@ class MvpFlowTest {
                 override fun now() = Instant.parse("2026-12-11T06:00:00Z")
             }),
         )
+
+        private fun gradeWithValue(value: String) = grade.replace(""""value":"5"""", """"value":"$value"""")
 
         override fun close() {
             storageScope.cancel()
