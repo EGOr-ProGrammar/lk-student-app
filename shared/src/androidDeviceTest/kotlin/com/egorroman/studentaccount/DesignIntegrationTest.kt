@@ -2,7 +2,13 @@ package com.egorroman.studentaccount
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onAllNodesWithText
+import com.egorroman.studentaccount.data.local.ScheduleCache
+import com.egorroman.studentaccount.data.remote.ApiRequests
+import com.egorroman.studentaccount.di.startAndroidGraph
+import com.egorroman.studentaccount.domain.model.DateRange
+import io.ktor.client.HttpClient
+import kotlinx.datetime.LocalDate
+import org.koin.core.context.stopKoin
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -60,6 +66,38 @@ class DesignIntegrationTest {
             assertEquals(1, dao.observeLessons("other", date, date).first().size)
         } finally {
             database.close()
+        }
+    }
+
+    @Test
+    fun cacheRejectsLateSnapshotAfterLogout() = runTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder<StudentDatabase>(context)
+            .setDriver(BundledSQLiteDriver()).build()
+        try {
+            val cache = ScheduleCache(database)
+            val date = LocalDate(2026, 12, 11)
+            val range = DateRange(date, date)
+            val stale = cache.begin("owner", range)
+            cache.clear("owner")
+            cache.save(stale, emptyList())
+            assertEquals(emptyList(), database.schedule().days("owner"))
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun androidGraphResolvesStorageAndNetworking() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val graph = startAndroidGraph(context, "https://example.test/api/v1/")
+        try {
+            graph.koin.get<ScheduleCache>()
+            graph.koin.get<ApiRequests>()
+        } finally {
+            graph.koin.get<HttpClient>().close()
+            graph.koin.get<StudentDatabase>().close()
+            stopKoin()
         }
     }
 
