@@ -21,7 +21,7 @@ nav3 = "1.1.1"
 adaptive = "1.3.0-beta02"
 navLifecycle = "2.10.0"
 koin = "4.2.2"
-koinPlugin = "1.2.1"
+koinPlugin = "1.3.0-Beta1"
 turbine = "1.2.1"
 datetime = "0.7.1"
 [libraries]
