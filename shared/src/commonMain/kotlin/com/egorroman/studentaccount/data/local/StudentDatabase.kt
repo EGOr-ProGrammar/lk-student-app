@@ -37,6 +37,18 @@ abstract class ScheduleDao {
     @Query("DELETE FROM ScheduleDayEntity WHERE profileId = :owner")
     protected abstract suspend fun deleteDays(owner: String)
 
+    @Query("SELECT * FROM ScheduleDayEntity WHERE profileId = :owner")
+    abstract suspend fun days(owner: String): List<ScheduleDayEntity>
+
+    @Query("DELETE FROM ScheduleDayEntity WHERE profileId = :owner AND campusDate = :date")
+    protected abstract suspend fun deleteDayRow(owner: String, date: String)
+
+    @Transaction
+    open suspend fun deleteDay(owner: String, date: String) {
+        deleteLessons(owner, date, date)
+        deleteDayRow(owner, date)
+    }
+
     @Upsert protected abstract suspend fun upsertDays(rows: List<ScheduleDayEntity>)
     @Upsert protected abstract suspend fun upsertLessons(rows: List<ScheduleLessonEntity>)
 
