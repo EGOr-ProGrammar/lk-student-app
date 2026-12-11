@@ -51,6 +51,7 @@ kotlin {
             implementation(libs.compose.uiTooling)
         }
         commonMain.dependencies {
+            implementation(libs.datetime)
             implementation(libs.koin.core)
             implementation(libs.koin.annotations)
             implementation(libs.koin.compose)
@@ -76,6 +77,8 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
         }
         commonTest.dependencies {
+            implementation(libs.turbine)
+            implementation(libs.compose.ui.test)
             implementation(libs.ktor.mock)
             implementation(libs.coroutines.test)
             implementation(libs.kotlin.test)
