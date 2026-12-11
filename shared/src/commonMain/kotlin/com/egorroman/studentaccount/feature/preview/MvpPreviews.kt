@@ -1,0 +1,114 @@
+package com.egorroman.studentaccount.feature.preview
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import com.egorroman.studentaccount.data.local.ScheduleLessonEntity
+import com.egorroman.studentaccount.design.StudentTheme
+import com.egorroman.studentaccount.design.Tokens
+import com.egorroman.studentaccount.domain.model.*
+import com.egorroman.studentaccount.domain.result.AppError
+import com.egorroman.studentaccount.feature.ResourceState
+import com.egorroman.studentaccount.feature.attendance.*
+import com.egorroman.studentaccount.feature.diary.*
+import com.egorroman.studentaccount.feature.grades.*
+import com.egorroman.studentaccount.feature.profile.ProfileScreen
+import com.egorroman.studentaccount.feature.schedule.*
+import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
+
+private val day = LocalDate(2026, 12, 11)
+private val group = Ref("group", "ИКПИ-42")
+private val person = Ref("student", "Иван Петров")
+private val teacher = Ref("staff", "Мария Иванова")
+private val course = Course("course", Ref("subject", "Математический анализ"), group, teacher, "term")
+private val profile = Profile(person.id, person.name, Role.Student, group, 2)
+private val starts = Instant.parse("2026-12-11T09:05:00+03:00")
+private val ends = Instant.parse("2026-12-11T10:40:00+03:00")
+private val lesson = Lesson("lesson", course, starts, ends, "ауд. 318", true, null)
+private val grade = Grade("grade", course.id, GradeInput(person.id, "Контрольная работа", "5", day))
+
+@Preview
+@Composable
+private fun SchedulePreview() = Frame {
+    val row = ScheduleLessonEntity(profile.id, lesson.id, day.toString(), course.id, course.subject.name,
+        teacher.name, group.name, starts.toString(), ends.toString(), lesson.place)
+    ScheduleScreen(ScheduleUiState(day, rows = listOf(row), request = ResourceState(Unit, false)),
+        {}, {}, {}, {}, {}, {})
+}
+
+@Preview
+@Composable
+private fun ScheduleEmptyPreview() = Frame {
+    ScheduleScreen(ScheduleUiState(day, request = ResourceState(Unit, false)), {}, {}, {}, {}, {}, {})
+}
+
+@Preview
+@Composable
+private fun LessonPreview() = Frame {
+    LessonScreen(ResourceState(lesson, false), profile, false, null, {}, {}, {})
+}
+
+@Preview
+@Composable
+private fun AttendancePreview() = Frame {
+    val row = Attendance(person, AttendanceStatus.Unmarked, null)
+    AttendanceJournalScreen(AttendanceJournalState(ResourceState(listOf(row), false)), {}, { _, _ -> })
+}
+
+@Preview
+@Composable
+private fun CourseListPreview() = Frame {
+    CourseListScreen(ResourceState(listOf(course), false), {}, {})
+}
+
+@Preview
+@Composable
+private fun GradebookPreview() = Frame {
+    GradebookScreen(ResourceState(Gradebook(listOf(person), listOf(grade)), false), {}, {})
+}
+
+@Preview
+@Composable
+private fun GradeEditorErrorPreview() = Frame {
+    GradeEditorScreen(
+        GradeEditorState(listOf(person), person.id, day, loading = false, ready = true,
+            error = AppError.Validation(mapOf("value" to "Проверьте значение"))),
+        remember { TextFieldState("Контрольная работа") }, remember { TextFieldState("11") },
+        true, {}, {}, {}, {}, {},
+    )
+}
+
+@Preview
+@Composable
+private fun DiaryPreview() = Frame {
+    DiaryScreen(ResourceState(mapOf(course to listOf(grade)), false), {}, {})
+}
+
+@Preview
+@Composable
+private fun DiaryCoursePreview() = Frame {
+    DiaryCourseScreen(ResourceState(mapOf(course to listOf(grade)), false), course.id, {})
+}
+
+@Preview
+@Composable
+private fun ProfilePreview() = Frame { ProfileScreen(profile) }
+
+@Composable
+private fun Frame(content: @Composable () -> Unit) {
+    StudentTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(Tokens.screen),
+                verticalArrangement = Arrangement.spacedBy(Tokens.gap),
+            ) { content() }
+        }
+    }
+}
