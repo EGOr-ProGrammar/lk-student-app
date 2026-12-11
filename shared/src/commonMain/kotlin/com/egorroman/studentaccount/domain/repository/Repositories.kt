@@ -36,4 +36,5 @@ interface GradesRepository {
 interface SessionStore {
     suspend fun read(): Session?
     suspend fun replace(session: Session?)
+    suspend fun compareAndReplace(expected: Session, replacement: Session?): Boolean
 }

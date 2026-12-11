@@ -24,31 +24,44 @@ class AndroidSessionStore(context: Context) : SessionStore {
     private val mutex = Mutex()
 
     override suspend fun read(): Session? = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            val encoded = preferences.getString("session", null) ?: return@withLock null
-            val bytes = Base64.decode(encoded, Base64.NO_WRAP)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
-            val dto = apiJson.decodeFromString<SessionDto>(cipher.doFinal(bytes, 12, bytes.size - 12).decodeToString())
-            dto.toDomain()
-        }
+        mutex.withLock { readLocked() }
     }
 
     override suspend fun replace(session: Session?) = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            val editor = preferences.edit()
-            if (session == null) {
-                editor.remove("session")
-            } else {
-                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(Cipher.ENCRYPT_MODE, key())
-                val dto = SessionDto(session.accessToken, session.refreshToken, session.expiresAt.toString())
-                val encrypted = cipher.doFinal(apiJson.encodeToString(dto).encodeToByteArray())
-                check(cipher.iv.size == 12)
-                editor.putString("session", Base64.encodeToString(cipher.iv + encrypted, Base64.NO_WRAP))
+        mutex.withLock { writeLocked(session) }
+    }
+
+    override suspend fun compareAndReplace(expected: Session, replacement: Session?): Boolean =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                if (readLocked() != expected) return@withLock false
+                writeLocked(replacement)
+                true
             }
-            check(editor.commit())
         }
+
+    private fun readLocked(): Session? {
+        val encoded = preferences.getString("session", null) ?: return null
+        val bytes = Base64.decode(encoded, Base64.NO_WRAP)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
+        val dto = apiJson.decodeFromString<SessionDto>(cipher.doFinal(bytes, 12, bytes.size - 12).decodeToString())
+        return dto.toDomain()
+    }
+
+    private fun writeLocked(session: Session?) {
+        val editor = preferences.edit()
+        if (session == null) {
+            editor.remove("session")
+        } else {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key())
+            val dto = SessionDto(session.accessToken, session.refreshToken, session.expiresAt.toString())
+            val encrypted = cipher.doFinal(apiJson.encodeToString(dto).encodeToByteArray())
+            check(cipher.iv.size == 12)
+            editor.putString("session", Base64.encodeToString(cipher.iv + encrypted, Base64.NO_WRAP))
+        }
+        check(editor.commit())
     }
 
     private fun key(): SecretKey {
