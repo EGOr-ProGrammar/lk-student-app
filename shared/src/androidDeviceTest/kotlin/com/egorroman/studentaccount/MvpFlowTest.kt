@@ -65,6 +65,15 @@ class MvpFlowTest {
                 onNodeWithText("Логин").performTextInput("staff")
                 onNodeWithText("Пароль").performTextInput("secret")
                 onNodeWithText("Войти").performClick()
+                awaitText("Математика")
+                onNodeWithText("Математика").performClick()
+                awaitText("Журнал пары")
+                onNodeWithText("Журнал пары").performClick()
+                awaitText("Без отметки")
+                onNodeWithText("Отсутствует").performScrollTo().performClick()
+                waitUntil(timeoutMillis = 12_000) {
+                    onAllNodesWithText("Отсутствует").fetchSemanticsNodes().size >= 2
+                }
                 awaitText("Дисциплины")
                 onNodeWithText("Дисциплины").performClick()
                 awaitText("Математика")
@@ -77,12 +86,17 @@ class MvpFlowTest {
                 onNodeWithText("Иван Петров").performClick()
                 onNodeWithText("Название работы").performTextInput("Контрольная")
                 onNode(hasText("Оценка") and hasSetTextAction()).performTextInput("5")
+                onNodeWithContentDescription("Назад").performClick()
+                awaitText("Отбросить изменения?")
+                onNodeWithText("Продолжить редактирование").performClick()
+                onNodeWithText("Контрольная").assertExists()
                 onNodeWithText("Сохранить оценку").performScrollTo().performClick()
                 awaitText("Добавить оценку")
                 awaitText("Контрольная")
                 onNodeWithText("5").assertIsDisplayed()
             }
             assertEquals(1, fixture.writes.get())
+            assertEquals(1, fixture.corrections.get())
         }
     }
 
@@ -98,6 +112,7 @@ class MvpFlowTest {
             .setDriver(BundledSQLiteDriver()).build()
         val checkIns = AtomicInteger()
         val writes = AtomicInteger()
+        val corrections = AtomicInteger()
         private val term = """{"id":"term","name":"Осенний семестр","start":"2026-09-01","end":"2027-01-31"}"""
         private val course = """{"id":"course","subject":{"id":"subject","name":"Математика"},"group":{"id":"group","name":"Группа"},"teacher":{"id":"staff","name":"Мария Иванова"},"termId":"term"}"""
         private val student = """{"id":"student","name":"Иван Петров"}"""
@@ -115,6 +130,12 @@ class MvpFlowTest {
                 "lessons/lesson/attendance/me" -> {
                     checkIns.incrementAndGet()
                     """{"person":$student,"status":"present","updatedAt":null}"""
+                }
+                "lessons/lesson/attendance" -> """[{"person":$student,"status":"unmarked","updatedAt":null}]"""
+                "lessons/lesson/attendance/student" -> {
+                    check(request.method == HttpMethod.Put)
+                    corrections.incrementAndGet()
+                    """{"person":$student,"status":"absent","updatedAt":null}"""
                 }
                 "courses/course/students" -> "[$student]"
                 "courses/course/grades" -> if (request.method == HttpMethod.Post) {
