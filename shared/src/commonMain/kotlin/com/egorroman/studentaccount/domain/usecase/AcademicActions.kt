@@ -33,7 +33,7 @@ class SignIn(
             } finally {
                 sessions.replace(null)
             }
-            return AppResult.Failure(AppError.Forbidden)
+            return AppResult.Failure(AppError.WebPortalRequired)
         }
         return result
     }

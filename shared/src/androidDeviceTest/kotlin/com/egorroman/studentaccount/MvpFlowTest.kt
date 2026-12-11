@@ -28,7 +28,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -151,12 +150,28 @@ class MvpFlowTest {
         }
     }
 
+    @Test
+    fun adminSeesWebPortalMessageWithoutOpeningPrivateRoutes() {
+        Fixture(staff = false).use { fixture ->
+            runComposeUiTest {
+                setContent { StudentApplication(fixture.services) }
+                awaitText("Логин")
+                onNodeWithText("Логин").performTextInput("admin")
+                onNodeWithText("Пароль").performTextInput("secret")
+                onNodeWithText("Войти").performClick()
+                awaitText("Войдите в веб-панель администратора")
+                onNodeWithText("Расписание").assertDoesNotExist()
+                onNodeWithText("Профиль").assertDoesNotExist()
+            }
+        }
+    }
+
     private fun ComposeUiTest.awaitText(text: String) {
         waitUntil(timeoutMillis = 12_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private class Fixture(staff: Boolean) : AutoCloseable {
-        private val signedInAsStaff = AtomicBoolean(staff)
+        private val signedInRole = AtomicReference(if (staff) "staff" else "student")
         private val context = InstrumentationRegistry.getInstrumentation().targetContext
         private val directory = Files.createTempDirectory(context.cacheDir.toPath(), "mvp").toFile()
         private val storageScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -184,15 +199,17 @@ class MvpFlowTest {
                             headers,
                         )
                     }
-                    signedInAsStaff.set(input.getValue("identifier").jsonPrimitive.content == "staff")
+                    signedInRole.set(input.getValue("identifier").jsonPrimitive.content)
                     """{"accessToken":"access","refreshToken":"refresh","expiresAt":"2027-01-01T00:00:00Z"}"""
                 }
                 "auth/logout" -> return@MockEngine respond("", HttpStatusCode.NoContent)
-                "me" -> if (signedInAsStaff.get()) """{"id":"staff","fullName":"Мария Иванова","role":"staff","group":null,"year":null}"""
+                "me" -> if (signedInRole.get() == "admin") {
+                    """{"id":"admin","fullName":"Администратор","role":"admin","group":null,"year":null}"""
+                } else if (signedInRole.get() == "staff") """{"id":"staff","fullName":"Мария Иванова","role":"staff","group":null,"year":null}"""
                     else """{"id":"student","fullName":"Иван Петров","role":"student","group":{"id":"group","name":"Группа"},"year":2}"""
                 "terms" -> "[$term]"
                 "me/courses" -> "[$course]"
-                "me/lessons" -> """[{"id":"lesson","course":$course,"startsAt":"2026-12-11T09:00:00+03:00","endsAt":"2026-12-11T10:00:00+03:00","place":"318","canCheckIn":${!signedInAsStaff.get()},"myAttendance":null}]"""
+                "me/lessons" -> """[{"id":"lesson","course":$course,"startsAt":"2026-12-11T09:00:00+03:00","endsAt":"2026-12-11T10:00:00+03:00","place":"318","canCheckIn":${signedInRole.get() == "student"},"myAttendance":null}]"""
                 "lessons/lesson/attendance/me" -> {
                     checkIns.incrementAndGet()
                     """{"person":$student,"status":"present","updatedAt":null}"""

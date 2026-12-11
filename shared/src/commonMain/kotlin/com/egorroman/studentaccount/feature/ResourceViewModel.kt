@@ -39,6 +39,7 @@ fun AppError.message(): String = when (this) {
     AppError.Offline -> "Нет связи с сервером"
     AppError.Timeout -> "Сервер отвечает слишком долго"
     AppError.Unauthenticated -> "Войдите снова или проверьте логин и пароль"
+    AppError.WebPortalRequired -> "Войдите в веб-панель администратора"
     AppError.Forbidden -> "У аккаунта нет доступа к этому действию"
     AppError.NotFound -> "Данные больше недоступны"
     AppError.CheckInClosed -> "Окно отметки закрыто"

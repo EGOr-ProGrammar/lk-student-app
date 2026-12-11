@@ -10,6 +10,7 @@ sealed interface AppError {
     data object Timeout : AppError
     data object Unauthenticated : AppError
     data object Forbidden : AppError
+    data object WebPortalRequired : AppError
     data object NotFound : AppError
     data object CheckInClosed : AppError
     data object Conflict : AppError
