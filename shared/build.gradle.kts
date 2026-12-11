@@ -96,6 +96,7 @@ kotlin {
 
 dependencies {
     add("kspAndroid", libs.room.compiler)
+    add("kspAndroidDeviceTest", libs.room.compiler)
     androidRuntimeClasspath(libs.compose.uiTooling)
 }
 
