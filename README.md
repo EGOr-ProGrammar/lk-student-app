@@ -22,3 +22,14 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 ---
 
 Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+
+## Android verification
+
+Use Azul JDK 21 and Android SDK 37.1. The minimum runtime API is 31.
+On Windows run:
+
+    gradlew.bat :androidApp:assembleDebug :shared:testAndroidHostTest
+    gradlew.bat :shared:connectedAndroidTest
+
+Run the second command with an API 31+ emulator or connected device visible to adb.
+The APK is at androidApp/build/outputs/apk/debug/androidApp-debug.apk.
