@@ -2,6 +2,9 @@ package com.egorroman.studentaccount.feature.attendance
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import com.egorroman.studentaccount.design.Tokens
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
@@ -19,6 +22,7 @@ data class AttendanceJournalState(
     val resource: ResourceState<List<Attendance>> = ResourceState(),
     val pending: Set<String> = emptySet(),
     val failures: Map<String, AppError> = emptyMap(),
+    val messages: List<PendingUiError> = emptyList(),
 )
 
 class AttendanceJournalViewModel(
@@ -33,6 +37,10 @@ class AttendanceJournalViewModel(
     private var lesson: Lesson? = null
 
     init { load() }
+
+    fun acknowledge(message: PendingUiError) {
+        current.update { it.copy(resource = it.resource.acknowledge(message), messages = it.messages - message) }
+    }
 
     fun load() {
         if (state.value.pending.isNotEmpty()) return
@@ -67,7 +75,10 @@ class AttendanceJournalViewModel(
                         val rows = state.resource.data.orEmpty().map { if (it.person.id == studentId) result.value else it }
                         state.copy(resource = state.resource.copy(data = rows))
                     }
-                    is AppResult.Failure -> current.update { it.copy(failures = it.failures + (studentId to result.error)) }
+                    is AppResult.Failure -> current.update { it.copy(
+                        failures = it.failures + (studentId to result.error),
+                        messages = it.messages + PendingUiError(result.error, row.person.name),
+                    ) }
                 }
             } finally {
                 current.update { it.copy(pending = it.pending - studentId) }
@@ -84,27 +95,29 @@ fun AttendanceJournalScreen(
 ) {
     ResourceContent(state.resource, onReload) { rows ->
         if (rows.isEmpty()) Text("В журнале пока нет студентов")
-        for (row in rows) {
-            val id = row.person.id
-            OutlinedCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(com.egorroman.studentaccount.design.Tokens.gap)) {
-            Text(row.person.name, style = MaterialTheme.typography.titleMedium)
-            if (id in state.pending) LinearProgressIndicator(Modifier.fillMaxWidth())
-            Text(row.status.label(), style = MaterialTheme.typography.labelMedium)
-            val choices = listOf(AttendanceStatus.Present, AttendanceStatus.Absent)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                choices.forEachIndexed { index, status ->
-                    SegmentedButton(
-                        selected = row.status == status,
-                        onClick = { onStatus(id, status) },
-                        enabled = !state.resource.loading && id !in state.pending,
-                        shape = SegmentedButtonDefaults.itemShape(index, choices.size),
-                        label = { Text(status.label()) },
-                    )
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(Tokens.small)) {
+            items(rows, key = { it.person.id }) { row ->
+                val id = row.person.id
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(com.egorroman.studentaccount.design.Tokens.gap)) {
+                Text(row.person.name, style = MaterialTheme.typography.titleMedium)
+                if (id in state.pending) LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text(row.status.label(), style = MaterialTheme.typography.labelMedium)
+                val choices = listOf(AttendanceStatus.Present, AttendanceStatus.Absent)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    choices.forEachIndexed { index, status ->
+                        SegmentedButton(
+                            selected = row.status == status,
+                            onClick = { onStatus(id, status) },
+                            enabled = !state.resource.loading && id !in state.pending,
+                            shape = SegmentedButtonDefaults.itemShape(index, choices.size),
+                            label = { Text(status.label()) },
+                        )
+                    }
                 }
-            }
-            state.failures[id]?.let { Text(it.message(), color = MaterialTheme.colorScheme.error) }
-            }
+
+                }
+                }
             }
         }
     }

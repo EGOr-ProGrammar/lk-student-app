@@ -23,6 +23,7 @@ data class LessonUiState(
     val resource: ResourceState<Lesson> = ResourceState(),
     val saving: Boolean = false,
     val writeError: AppError? = null,
+    val writeMessage: PendingUiError? = null,
 )
 
 class LessonViewModel(
@@ -36,6 +37,12 @@ class LessonViewModel(
     private val checkIn = CheckIn(services.attendance)
 
     init { load() }
+
+    fun acknowledge(message: PendingUiError) {
+        current.update {
+            it.copy(resource = it.resource.acknowledge(message), writeMessage = it.writeMessage.takeUnless { pending -> pending === message })
+        }
+    }
 
     fun load() {
         if (state.value.saving) return
@@ -53,7 +60,7 @@ class LessonViewModel(
     fun checkIn() {
         val lesson = state.value.resource.data ?: return
         if (state.value.saving || state.value.resource.loading || state.value.resource.error != null) return
-        current.update { it.copy(saving = true, writeError = null) }
+        current.update { it.copy(saving = true, writeError = null, writeMessage = null) }
         viewModelScope.launch {
             try {
                 when (val result = checkIn(profile, lesson)) {
@@ -61,7 +68,7 @@ class LessonViewModel(
                         it.copy(resource = ResourceState(lesson.copy(myAttendance = result.value, canCheckIn = false), false))
                     }
                     is AppResult.Failure -> {
-                        current.update { it.copy(writeError = result.error) }
+                        current.update { it.copy(writeError = result.error, writeMessage = PendingUiError(result.error)) }
                         if (result.error == AppError.CheckInClosed || result.error == AppError.Conflict) fetch()
                     }
                 }

@@ -8,6 +8,9 @@ import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.Modifier
 import com.egorroman.studentaccount.design.Orange
 import com.egorroman.studentaccount.design.Tokens
@@ -30,7 +33,7 @@ fun AppTextField(
         onKeyboardAction = onKeyboardAction,
         isError = error != null,
         supportingText = error?.let { message -> { Text(message) } },
-        shape = RoundedCornerShape(Tokens.gap),
+        shape = RoundedCornerShape(Tokens.fieldRadius),
     )
 }
 
@@ -50,7 +53,7 @@ fun LessonCard(title: String, time: String, place: String, teacher: String, feat
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(if (featured) Tokens.section else Tokens.screen),
+        shape = RoundedCornerShape(if (featured) Tokens.featuredCardRadius else Tokens.cardRadius),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Column(Modifier.padding(Tokens.screen), verticalArrangement = Arrangement.spacedBy(Tokens.small)) {
@@ -68,5 +71,27 @@ fun StatePane(message: String, modifier: Modifier = Modifier, retry: (() -> Unit
     Column(modifier.padding(Tokens.screen), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
         Text(message, style = MaterialTheme.typography.bodyLarge)
         if (retry != null) AppButton("Повторить загрузку", retry)
+    }
+}
+
+@Composable
+fun PickerField(
+    label: String,
+    value: String,
+    icon: DrawableResource,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = Tokens.touch),
+        enabled = enabled,
+        shape = RoundedCornerShape(Tokens.fieldRadius),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelMedium)
+            Text(value, style = MaterialTheme.typography.bodyLarge)
+        }
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.align(Alignment.CenterVertically))
     }
 }

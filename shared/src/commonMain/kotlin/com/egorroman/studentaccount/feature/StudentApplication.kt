@@ -56,7 +56,7 @@ fun StudentApplication(services: FeatureServices?, configurationError: String? =
                         LoginScreen(session, login.identifier, login.password, login::submit, login::logout)
                     } else {
                         StudentDestination(
-                            route, profile, services, open, back, login::logout, gradesRevision,
+                            route, profile, services, open, back, login::logout, gradesRevision, snackbar,
                             onGradeChanged = { gradesRevision++ }, onEditor = { editor = it },
                         )
                     }
@@ -89,6 +89,7 @@ private fun StudentDestination(
     back: () -> Unit,
     onSessionExpired: () -> Unit,
     gradesRevision: Int,
+    snackbar: SnackbarHostState,
     onGradeChanged: () -> Unit,
     onEditor: (GradeEditorViewModel?) -> Unit,
 ) {
@@ -98,6 +99,7 @@ private fun StudentDestination(
             val model = viewModel { ScheduleViewModel(profile, services) }
             val state by model.state.collectAsStateWithLifecycle()
             ExpiredSession(state.request.error, onSessionExpired)
+            ErrorSnackbar(snackbar, state.request.pendingError, model::acknowledge)
             ScheduleScreen(state, model::setMode, model::shift, model::selectDate, model::today, model::reload, currentTime = services.time::now) {
                 open(Route.Lesson(it.lessonId, it.campusDate))
             }
@@ -106,19 +108,21 @@ private fun StudentDestination(
             val model = viewModel { LessonViewModel(profile, services, route.id, route.date) }
             val state by model.state.collectAsStateWithLifecycle()
             ExpiredSession(state.resource.error ?: state.writeError, onSessionExpired)
+            ErrorSnackbar(snackbar, state.writeMessage ?: state.resource.pendingError, model::acknowledge)
             LessonScreen(
-                state.resource, profile, state.saving, state.writeError?.message(), model::load, model::checkIn,
+                state.resource, profile, state.saving, null, model::load, model::checkIn,
             ) { open(Route.AttendanceJournal(route.id, route.date)) }
         }
         is Route.AttendanceJournal -> {
             val model = viewModel { AttendanceJournalViewModel(profile, services, route.lessonId, route.date) }
             val state by model.state.collectAsStateWithLifecycle()
             ExpiredSession(state.resource.error ?: state.failures.values.firstOrNull { it == AppError.Unauthenticated }, onSessionExpired)
+            ErrorSnackbar(snackbar, state.messages.firstOrNull() ?: state.resource.pendingError, model::acknowledge)
             AttendanceJournalScreen(state, model::load, model::mark)
         }
         Route.Profile -> ProfileScreen(profile)
-        Route.Courses -> WithTerm(services, onSessionExpired) { term ->
-            CourseDestination(term.id, services, onSessionExpired) { open(Route.Gradebook(it.id, term.id)) }
+        Route.Courses -> WithTerm(services, onSessionExpired, snackbar) { term ->
+            CourseDestination(term.id, services, onSessionExpired, snackbar) { open(Route.Gradebook(it.id, term.id)) }
         }
         is Route.Gradebook -> {
             val model = viewModel<ResourceViewModel<Gradebook>>(key = "gradebook/${route.courseId}/$gradesRevision") {
@@ -126,6 +130,7 @@ private fun StudentDestination(
             }
             val state by model.state.collectAsStateWithLifecycle()
             ExpiredSession(state.error, onSessionExpired)
+            ErrorSnackbar(snackbar, state.pendingError, model::acknowledge)
             GradebookScreen(state, model::reload) {
                 val termId = route.termId
                 if (termId != null) open(Route.GradeEditor(route.courseId, it?.id, termId))
@@ -152,6 +157,7 @@ private fun StudentDestination(
                     back()
                 }
             }
+            ErrorSnackbar(snackbar, state.pendingError, model::acknowledge)
             GradeEditorScreen(
                 state, model.title, model.value, route.gradeId != null,
                 model::selectStudent, model::selectDate, model::save, model::load,
@@ -160,12 +166,13 @@ private fun StudentDestination(
                 back()
             }
         }
-        Route.Diary -> WithTerm(services, onSessionExpired) { term ->
+        Route.Diary -> WithTerm(services, onSessionExpired, snackbar) { term ->
             val model = viewModel<ResourceViewModel<Map<Course, List<Grade>>>>(key = "diary/${term.id}") {
                 ResourceViewModel { LoadDiary(services.grades)(term.id) }
             }
             val state by model.state.collectAsStateWithLifecycle()
             ExpiredSession(state.error, onSessionExpired)
+            ErrorSnackbar(snackbar, state.pendingError, model::acknowledge)
             DiaryScreen(state, model::reload) { open(Route.DiaryCourse(it.id, term.id)) }
         }
         is Route.DiaryCourse -> {
@@ -174,6 +181,7 @@ private fun StudentDestination(
             }
             val state by model.state.collectAsStateWithLifecycle()
             ExpiredSession(state.error, onSessionExpired)
+            ErrorSnackbar(snackbar, state.pendingError, model::acknowledge)
             DiaryCourseScreen(state, route.courseId, model::reload)
         }
     }
@@ -188,6 +196,7 @@ private fun ExpiredSession(error: AppError?, onExpire: () -> Unit) {
 private fun WithTerm(
     services: FeatureServices,
     onExpire: () -> Unit,
+    snackbar: SnackbarHostState,
     content: @Composable (Term) -> Unit,
 ) {
     val model = viewModel<ResourceViewModel<List<Term>>>(key = "terms") {
@@ -195,16 +204,18 @@ private fun WithTerm(
     }
     val state by model.state.collectAsStateWithLifecycle()
     ExpiredSession(state.error, onExpire)
+    ErrorSnackbar(snackbar, state.pendingError, model::acknowledge)
     TermSelector(state, services.time.today(), model::reload, content)
 }
 
 @Composable
-private fun CourseDestination(termId: String, services: FeatureServices, onExpire: () -> Unit, open: (Course) -> Unit) {
+private fun CourseDestination(termId: String, services: FeatureServices, onExpire: () -> Unit, snackbar: SnackbarHostState, open: (Course) -> Unit) {
     val model = viewModel<ResourceViewModel<List<Course>>>(key = "courses/$termId") {
         ResourceViewModel { services.academic.courses(termId) }
     }
     val state by model.state.collectAsStateWithLifecycle()
     ExpiredSession(state.error, onExpire)
+    ErrorSnackbar(snackbar, state.pendingError, model::acknowledge)
     CourseListScreen(state, model::reload, open)
 }
 

@@ -10,6 +10,7 @@ import com.egorroman.studentaccount.domain.policy.SchedulePolicy
 import com.egorroman.studentaccount.domain.result.AppResult
 import com.egorroman.studentaccount.feature.FeatureServices
 import com.egorroman.studentaccount.feature.ResourceState
+import com.egorroman.studentaccount.feature.PendingUiError
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -36,6 +37,7 @@ class ScheduleViewModel(private val profile: Profile, private val services: Feat
         services.preferences.observe(profile.id),
     ) { (day, reload, override), stored -> ScheduleSelection(day, override ?: stored, reload) }
 
+    private val acknowledged = MutableStateFlow<PendingUiError?>(null)
     val state = selection.flatMapLatest { selected ->
         val range = SchedulePolicy.range(selected.date, selected.mode == ScheduleMode.Week)
         val from = range.from.toString()
@@ -48,8 +50,10 @@ class ScheduleViewModel(private val profile: Profile, private val services: Feat
                     services.schedule.observeLessons(profile.id, from, to),
                     services.schedule.observeDays(profile.id, from, to),
                     request,
-                ) { lessons, days, result ->
-                    ScheduleUiState(selected.date, selected.mode, lessons, days.minOfOrNull { it.lastFetchedAt }, result)
+                    acknowledged,
+                ) { lessons, days, result, handled ->
+                    ScheduleUiState(selected.date, selected.mode, lessons, days.minOfOrNull { it.lastFetchedAt },
+                        if (handled == null) result else result.acknowledge(handled))
                 }.collect { send(it) }
             }
             val days = services.schedule.observeDays(profile.id, from, to).first()
@@ -76,6 +80,10 @@ class ScheduleViewModel(private val profile: Profile, private val services: Feat
     fun shift(direction: Int) {
         date = date.plus(direction * if (state.value.mode == ScheduleMode.Week) 7 else 1, DateTimeUnit.DAY)
     }
+    fun acknowledge(message: PendingUiError) {
+        acknowledged.value = message
+    }
+
     fun reload() { revision++ }
     fun setMode(value: ScheduleMode) {
         modeOverride = value

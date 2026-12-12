@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
+import com.egorroman.studentaccount.feature.PendingUiError
+
 data class GradeEditorState(
     val students: List<Ref> = emptyList(),
     val studentId: String? = null,
@@ -21,6 +23,7 @@ data class GradeEditorState(
     val uncertain: Boolean = false,
     val ready: Boolean = false,
     val error: AppError? = null,
+    val pendingError: PendingUiError? = null,
     val saved: Grade? = null,
 )
 
@@ -51,12 +54,16 @@ class GradeEditorViewModel(
 
     fun selectDate(value: LocalDate) { if (!current.value.saving) date = value }
 
+    fun acknowledge(message: PendingUiError) {
+        current.update { if (it.pendingError === message) it.copy(pendingError = null) else it }
+    }
+
     fun load() {
         if (current.value.saving || current.value.ready) return
-        current.update { it.copy(loading = true, error = null) }
+        current.update { it.copy(loading = true, error = null, pendingError = null) }
         viewModelScope.launch {
             when (val result = loadEditorData()) {
-                is AppResult.Failure -> current.update { it.copy(loading = false, error = result.error) }
+                is AppResult.Failure -> current.update { it.copy(loading = false, error = result.error, pendingError = PendingUiError(result.error)) }
                 is AppResult.Success -> current.update { it.copy(loading = false, ready = true, students = result.value) }
             }
         }
@@ -95,7 +102,7 @@ class GradeEditorViewModel(
         val before = current.value
         if (!before.ready || before.saving || before.uncertain || before.saved != null) return
         val input = GradeInput(studentId.orEmpty(), title.text.toString(), value.text.toString(), date)
-        current.update { it.copy(saving = true, error = null) }
+        current.update { it.copy(saving = true, error = null, pendingError = null) }
         viewModelScope.launch {
             when (val result = SaveGrade(services.grades)(profile, assignment, input, before.students, original)) {
                 is AppResult.Success -> current.update { it.copy(saving = false, saved = result.value) }
@@ -103,6 +110,7 @@ class GradeEditorViewModel(
                     it.copy(
                         saving = false,
                         error = result.error,
+                        pendingError = result.error.takeUnless { it is AppError.Validation }?.let(::PendingUiError),
                         uncertain = original == null && (result.error == AppError.Timeout || result.error == AppError.Offline),
                     )
                 }

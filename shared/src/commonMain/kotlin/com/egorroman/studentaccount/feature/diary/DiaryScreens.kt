@@ -2,6 +2,10 @@ package com.egorroman.studentaccount.feature.diary
 
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import com.egorroman.studentaccount.design.Tokens
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -9,6 +13,9 @@ import com.egorroman.studentaccount.domain.model.*
 import com.egorroman.studentaccount.feature.ResourceContent
 import com.egorroman.studentaccount.feature.ResourceState
 import kotlinx.datetime.LocalDate
+import com.egorroman.studentaccount.design.components.PickerField
+import studentaccount.shared.generated.resources.*
+import com.egorroman.studentaccount.feature.schedule.readableDate
 
 @Composable
 fun TermSelector(
@@ -25,7 +32,8 @@ fun TermSelector(
         if (terms.isEmpty()) {
             Text("Семестры недоступны")
         } else {
-            TextButton(onClick = { expanded = true }) { Text(term?.let { "Семестр · ${it.name}" } ?: "Выбрать семестр") }
+            PickerField("Семестр", term?.name ?: "Выбрать семестр", Res.drawable.symbol_arrow_forward,
+                onClick = { expanded = true })
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 for (choice in terms) {
                     DropdownMenuItem(text = { Text(choice.name) }, onClick = {
@@ -47,12 +55,14 @@ fun DiaryScreen(
 ) {
     ResourceContent(state, reload) { courses ->
         if (courses.isEmpty()) Text("В этом семестре нет дисциплин")
-        courses.forEach { (course, grades) ->
-            ListItem(
-                headlineContent = { Text(course.subject.name) },
-                supportingContent = { Text(if (grades.isEmpty()) "Пока без оценок" else "Оценок: ${grades.size}") },
-                modifier = Modifier.clickable { open(course) },
-            )
+        LazyColumn {
+            items(courses.entries.toList(), key = { it.key.id }) { (course, grades) ->
+                ListItem(
+                    headlineContent = { Text(course.subject.name) },
+                    supportingContent = { Text(if (grades.isEmpty()) "Пока без оценок" else "Оценок: ${grades.size}") },
+                    modifier = Modifier.clickable { open(course) },
+                )
+            }
         }
     }
 }
@@ -70,13 +80,15 @@ fun DiaryCourseScreen(
         } else {
             Text(entry.key.subject.name, style = MaterialTheme.typography.titleLarge)
             if (entry.value.isEmpty()) Text("Пока без оценок")
-            for (grade in entry.value.sortedByDescending { it.data.date }) {
-                ListItem(
-                    headlineContent = { Text(grade.data.title) },
-                    supportingContent = { Text(grade.data.date.toString()) },
-                    trailingContent = { Text(grade.data.value, style = MaterialTheme.typography.titleLarge) },
-                )
-            }
+            LazyColumn {
+                items(entry.value.sortedByDescending { it.data.date }, key = { it.id }) { grade ->
+                    ListItem(
+                        headlineContent = { Text(grade.data.title) },
+                        supportingContent = { Text(grade.data.date.readableDate()) },
+                        trailingContent = { Text(grade.data.value, style = MaterialTheme.typography.titleLarge) },
+                    )
+                }
+        }
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.egorroman.studentaccount
 
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room3.Room
@@ -44,7 +45,7 @@ class MvpFlowTest {
                 awaitText("Логин")
                 onNodeWithText("Логин").performTextInput("student")
                 onNodeWithText("Пароль").performTextInput("secret")
-                onNodeWithText("Войти").performClick()
+                onNodeWithText("Войти").performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
                 awaitText("Математика")
                 onNodeWithText("Математика").performClick()
                 awaitText("Отметиться")
@@ -68,7 +69,7 @@ class MvpFlowTest {
                 awaitText("Логин")
                 onNodeWithText("Логин").performTextInput("staff")
                 onNodeWithText("Пароль").performTextInput("secret")
-                onNodeWithText("Войти").performClick()
+                onNodeWithText("Войти").performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
                 awaitText("Математика")
                 onNodeWithText("Математика").performClick()
                 awaitText("Журнал пары")
@@ -127,11 +128,11 @@ class MvpFlowTest {
                 awaitText("Логин")
                 onNodeWithText("Логин").performTextInput("student")
                 onNodeWithText("Пароль").performTextInput("wrong")
-                onNodeWithText("Войти").performClick()
+                onNodeWithText("Войти").performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
                 awaitText("Войдите снова или проверьте логин и пароль")
                 onNodeWithText("Дневник").assertDoesNotExist()
                 onNodeWithText("Пароль").performTextReplacement("secret")
-                onNodeWithText("Войти").performClick()
+                onNodeWithText("Войти").performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
                 awaitText("Дневник")
                 onNodeWithText("Профиль").performClick()
                 awaitText("Иван Петров")
@@ -141,7 +142,7 @@ class MvpFlowTest {
                 onNodeWithText("Иван Петров").assertDoesNotExist()
                 onNodeWithText("Логин").performTextReplacement("staff")
                 onNodeWithText("Пароль").performTextInput("secret")
-                onNodeWithText("Войти").performClick()
+                onNodeWithText("Войти").performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
                 awaitText("Дисциплины")
                 onNodeWithText("Дневник").assertDoesNotExist()
                 onNodeWithText("Профиль").performClick()
@@ -158,7 +159,7 @@ class MvpFlowTest {
                 awaitText("Логин")
                 onNodeWithText("Логин").performTextInput("admin")
                 onNodeWithText("Пароль").performTextInput("secret")
-                onNodeWithText("Войти").performClick()
+                onNodeWithText("Войти").performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
                 awaitText("Войдите в веб-панель администратора")
                 onNodeWithText("Расписание").assertDoesNotExist()
                 onNodeWithText("Профиль").assertDoesNotExist()
@@ -167,7 +168,11 @@ class MvpFlowTest {
     }
 
     private fun ComposeUiTest.awaitText(text: String) {
-        waitUntil(timeoutMillis = 12_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            waitUntil(timeoutMillis = 12_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        } catch (failure: ComposeTimeoutException) {
+            throw AssertionError("Ожидался текст: $text\n${onRoot().printToString()}", failure)
+        }
     }
 
     private class Fixture(staff: Boolean) : AutoCloseable {

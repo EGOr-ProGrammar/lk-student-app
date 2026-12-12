@@ -6,6 +6,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material3.*
@@ -36,6 +37,12 @@ fun LoginScreen(
     val identifierFocus = remember { FocusRequester() }
     val passwordFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    val submit = {
+        focus.clearFocus()
+        keyboard?.hide()
+        onSubmit()
+    }
     LaunchedEffect(state.error) {
         when {
             "identifier" in fields -> identifierFocus.requestFocus()
@@ -61,9 +68,9 @@ fun LoginScreen(
             OutlinedSecureTextField(
                 state = password,
                 modifier = Modifier.fillMaxWidth().focusRequester(passwordFocus),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(Tokens.gap),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(Tokens.fieldRadius),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                onKeyboardAction = { keyboard?.hide(); onSubmit() },
+                onKeyboardAction = { submit() },
                 enabled = !state.busy,
                 label = { Text("Пароль") },
                 isError = passwordError != null,
@@ -80,7 +87,7 @@ fun LoginScreen(
             )
         }
 
-        AppButton(if (state.retryProfile) "Повторить загрузку профиля" else "Войти", onSubmit, form, state.busy)
+        AppButton(if (state.retryProfile) "Повторить загрузку профиля" else "Войти", submit, form, state.busy)
         if (state.retryProfile) TextButton(onClick = onReset, enabled = !state.busy) { Text("Сменить аккаунт") }
     }
 }

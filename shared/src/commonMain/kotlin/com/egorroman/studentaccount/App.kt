@@ -128,9 +128,12 @@ internal fun DesignNavigation(
                         }
                         NavEntry(route, metadata = metadata) {
                             if (content == null) Destination(route, role, ::open)
+                            else if (route == Route.Schedule) content(route, ::open, ::back)
                             else Column(
-                                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(Tokens.screen),
-                                horizontalAlignment = Alignment.CenterHorizontally,
+                                Modifier.fillMaxSize().imePadding()
+                                    .then(if (route.isListRoute()) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                                    .padding(horizontal = if (rail) Tokens.section else Tokens.screen, vertical = Tokens.screen),
+                                horizontalAlignment = if (route == Route.Login) Alignment.CenterHorizontally else Alignment.Start,
                                 verticalArrangement = Arrangement.spacedBy(Tokens.gap),
                             ) { content(route, ::open, ::back) }
                         }
@@ -204,4 +207,10 @@ private fun tabIcon(route: Route) = when (route) {
     Route.Diary -> Res.drawable.symbol_menu_book
     Route.Courses -> Res.drawable.symbol_school
     else -> Res.drawable.symbol_person
+}
+
+private fun Route.isListRoute(): Boolean = when (this) {
+    Route.Schedule, Route.Courses, Route.Diary, is Route.Gradebook, is Route.DiaryCourse,
+    is Route.AttendanceJournal -> true
+    else -> false
 }

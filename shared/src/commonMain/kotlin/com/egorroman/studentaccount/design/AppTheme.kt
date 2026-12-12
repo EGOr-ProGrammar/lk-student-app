@@ -31,6 +31,9 @@ object Tokens {
     val section = 24.dp
     val wideScreen = 32.dp
     val touch = 48.dp
+    val fieldRadius = 12.dp
+    val cardRadius = 16.dp
+    val featuredCardRadius = 24.dp
 }
 
 private val light = lightColorScheme(

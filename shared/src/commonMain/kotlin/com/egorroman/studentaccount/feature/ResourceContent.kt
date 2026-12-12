@@ -14,9 +14,9 @@ fun <T> ResourceContent(
     content: @Composable (T) -> Unit,
 ) {
     if (state.loading) LinearProgressIndicator()
-    state.error?.let { error ->
+    if (state.error != null && state.data == null) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(error.message(), color = MaterialTheme.colorScheme.error)
+            Text("Не удалось загрузить данные")
             AppIconAction(Res.drawable.symbol_refresh, "Повторить загрузку", reload)
         }
     }

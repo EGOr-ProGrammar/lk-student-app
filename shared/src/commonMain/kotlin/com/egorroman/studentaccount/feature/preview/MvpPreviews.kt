@@ -36,7 +36,7 @@ private val grade = Grade("grade", course.id, GradeInput(person.id, "Контр�
 
 @Preview
 @Composable
-private fun SchedulePreview() = Frame {
+private fun SchedulePreview() = StudentTheme {
     val row = ScheduleLessonEntity(profile.id, lesson.id, day.toString(), course.id, course.subject.name,
         teacher.name, group.name, starts.toString(), ends.toString(), lesson.place)
     ScheduleScreen(ScheduleUiState(day, rows = listOf(row), request = ResourceState(Unit, false)),
@@ -45,7 +45,7 @@ private fun SchedulePreview() = Frame {
 
 @Preview
 @Composable
-private fun ScheduleEmptyPreview() = Frame {
+private fun ScheduleEmptyPreview() = StudentTheme {
     ScheduleScreen(ScheduleUiState(day, request = ResourceState(Unit, false)), {}, {}, {}, {}, {}, onLesson = {})
 }
 
@@ -57,20 +57,20 @@ private fun LessonPreview() = Frame {
 
 @Preview
 @Composable
-private fun AttendancePreview() = Frame {
+private fun AttendancePreview() = Frame(scroll = false) {
     val row = Attendance(person, AttendanceStatus.Unmarked, null)
     AttendanceJournalScreen(AttendanceJournalState(ResourceState(listOf(row), false)), {}, { _, _ -> })
 }
 
 @Preview
 @Composable
-private fun CourseListPreview() = Frame {
+private fun CourseListPreview() = Frame(scroll = false) {
     CourseListScreen(ResourceState(listOf(course), false), {}, {})
 }
 
 @Preview
 @Composable
-private fun GradebookPreview() = Frame {
+private fun GradebookPreview() = Frame(scroll = false) {
     GradebookScreen(ResourceState(Gradebook(listOf(person), listOf(grade)), false), {}, {})
 }
 
@@ -87,13 +87,13 @@ private fun GradeEditorErrorPreview() = Frame {
 
 @Preview
 @Composable
-private fun DiaryPreview() = Frame {
+private fun DiaryPreview() = Frame(scroll = false) {
     DiaryScreen(ResourceState(mapOf(course to listOf(grade)), false), {}, {})
 }
 
 @Preview
 @Composable
-private fun DiaryCoursePreview() = Frame {
+private fun DiaryCoursePreview() = Frame(scroll = false) {
     DiaryCourseScreen(ResourceState(mapOf(course to listOf(grade)), false), course.id, {})
 }
 
@@ -102,11 +102,13 @@ private fun DiaryCoursePreview() = Frame {
 private fun ProfilePreview() = Frame { ProfileScreen(profile) }
 
 @Composable
-private fun Frame(content: @Composable () -> Unit) {
+private fun Frame(scroll: Boolean = true, content: @Composable () -> Unit) {
     StudentTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(Tokens.screen),
+                Modifier.fillMaxSize()
+                    .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                    .padding(Tokens.screen),
                 verticalArrangement = Arrangement.spacedBy(Tokens.gap),
             ) { content() }
         }
