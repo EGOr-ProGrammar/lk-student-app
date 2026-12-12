@@ -88,6 +88,45 @@ class MvpFlowTest {
     }
 
     @Test
+    fun parallelAttendanceFailuresLeaveBothStatusesIntactAndQueueBothMessages() {
+        Fixture(staff = true, parallelAttendanceFailures = true).use { fixture ->
+            runComposeUiTest {
+                setContent { StudentApplication(fixture.services) }
+                awaitText("Логин")
+                onNodeWithText("Логин").performTextInput("staff")
+                onNodeWithText("Пароль").performTextInput("secret")
+                onNodeWithText("Войти").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+                awaitText("Математика")
+                onNodeWithText("Математика").performClick()
+                awaitText("Журнал пары")
+                onNodeWithText("Журнал пары").performClick()
+                awaitText("Анна Соколова")
+                onAllNodesWithText("Отсутствует")[0].performScrollTo().performClick()
+                onAllNodesWithText("Отсутствует")[1].performScrollTo().performClick()
+                val names = setOf("Иван Петров", "Анна Соколова")
+                val shown = mutableSetOf<String>()
+                repeat(2) {
+                    waitUntil(timeoutMillis = 8_000) {
+                        names.any { name ->
+                            name !in shown && onAllNodesWithText("$name. Сервер недоступен (500)")
+                                .fetchSemanticsNodes().isNotEmpty()
+                        }
+                    }
+                    val name = names.first {
+                        it !in shown && onAllNodesWithText("$it. Сервер недоступен (500)")
+                            .fetchSemanticsNodes().isNotEmpty()
+                    }
+                    shown += name
+                    onNodeWithContentDescription("Dismiss").performClick()
+                }
+                onAllNodesWithText("Без отметки").assertCountEquals(2)
+                assertEquals(names, shown)
+            }
+            assertEquals(2, fixture.corrections.get())
+        }
+    }
+
+    @Test
     fun uncertainGradeCreationRequiresCheckingTheJournal() {
         Fixture(staff = true, loseGradeResponse = true).use { fixture ->
             runComposeUiTest {
@@ -154,6 +193,15 @@ class MvpFlowTest {
                 awaitText("Отбросить изменения?")
                 onNodeWithText("Продолжить редактирование").performClick()
                 onNodeWithText("Контрольная").assertExists()
+                if (onAllNodesWithText("Профиль").fetchSemanticsNodes().isEmpty()) {
+                    InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+                }
+                awaitText("Профиль")
+                onNodeWithText("Профиль").performSemanticsAction(SemanticsActions.OnClick)
+                awaitText("Отбросить изменения?")
+                onNodeWithText("Продолжить редактирование").performClick()
+                onNodeWithText("Контрольная").assertExists()
+                onNodeWithText("Название работы").assertTextContains("Контрольная")
                 saveGradeAfterScrolling()
                 awaitText("Добавить оценку")
                 awaitText("Контрольная")
@@ -247,6 +295,7 @@ class MvpFlowTest {
         staff: Boolean,
         private val failAttendance: Boolean = false,
         private val loseGradeResponse: Boolean = false,
+        private val parallelAttendanceFailures: Boolean = false,
     ) : AutoCloseable {
         private val signedInRole = AtomicReference(if (staff) "staff" else "student")
         private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -259,6 +308,7 @@ class MvpFlowTest {
         val edits = AtomicInteger()
         private val savedValue = AtomicReference("5")
         val corrections = AtomicInteger()
+        private val bothCorrectionsStarted = kotlinx.coroutines.CompletableDeferred<Unit>()
         private val term = """{"id":"term","name":"Осенний семестр","start":"2026-09-01","end":"2027-01-31"}"""
         private val course = """{"id":"course","subject":{"id":"subject","name":"Математика"},"group":{"id":"group","name":"Группа"},"teacher":{"id":"staff","name":"Мария Иванова"},"termId":"term"}"""
         private val student = """{"id":"student","name":"Иван Петров"}"""
@@ -291,10 +341,17 @@ class MvpFlowTest {
                     checkIns.incrementAndGet()
                     """{"person":$student,"status":"present","updatedAt":null}"""
                 }
-                "lessons/lesson/attendance" -> """[{"person":$student,"status":"unmarked","updatedAt":null}]"""
-                "lessons/lesson/attendance/student" -> {
+                "lessons/lesson/attendance" -> if (parallelAttendanceFailures)
+                    """[{"person":$student,"status":"unmarked","updatedAt":null},{"person":{"id":"student-two","name":"Анна Соколова"},"status":"unmarked","updatedAt":null}]"""
+                else """[{"person":$student,"status":"unmarked","updatedAt":null}]"""
+                "lessons/lesson/attendance/student", "lessons/lesson/attendance/student-two" -> {
                     check(request.method == HttpMethod.Put)
-                    corrections.incrementAndGet()
+                    val started = corrections.incrementAndGet()
+                    if (parallelAttendanceFailures) {
+                        if (started == 2) bothCorrectionsStarted.complete(Unit)
+                        bothCorrectionsStarted.await()
+                        return@MockEngine respond("{}", HttpStatusCode.InternalServerError, headers)
+                    }
                     if (failAttendance) return@MockEngine respond("{}", HttpStatusCode.InternalServerError, headers)
                     """{"person":$student,"status":"absent","updatedAt":null}"""
                 }
