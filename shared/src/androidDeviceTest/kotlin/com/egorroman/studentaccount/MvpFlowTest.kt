@@ -66,6 +66,28 @@ class MvpFlowTest {
     }
 
     @Test
+    fun failedAttendanceKeepsTheLastConfirmedStatus() {
+        Fixture(staff = true, failAttendance = true).use { fixture ->
+            runComposeUiTest {
+                setContent { StudentApplication(fixture.services) }
+                awaitText("Логин")
+                onNodeWithText("Логин").performTextInput("staff")
+                onNodeWithText("Пароль").performTextInput("secret")
+                onNodeWithText("Войти").performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+                awaitText("Математика")
+                onNodeWithText("Математика").performClick()
+                awaitText("Журнал пары")
+                onNodeWithText("Журнал пары").performClick()
+                awaitText("Без отметки")
+                onNodeWithText("Отсутствует").performScrollTo().performClick()
+                awaitText("Иван Петров. Сервер недоступен (500)")
+                onNodeWithText("Без отметки").assertIsDisplayed()
+            }
+            assertEquals(1, fixture.corrections.get())
+        }
+    }
+
+    @Test
     fun staffSignsInAndCreatesGrade() {
         Fixture(staff = true).use { fixture ->
             runComposeUiTest {
@@ -182,7 +204,7 @@ class MvpFlowTest {
         }
     }
 
-    private class Fixture(staff: Boolean) : AutoCloseable {
+    private class Fixture(staff: Boolean, private val failAttendance: Boolean = false) : AutoCloseable {
         private val signedInRole = AtomicReference(if (staff) "staff" else "student")
         private val context = InstrumentationRegistry.getInstrumentation().targetContext
         private val directory = Files.createTempDirectory(context.cacheDir.toPath(), "mvp").toFile()
@@ -230,6 +252,7 @@ class MvpFlowTest {
                 "lessons/lesson/attendance/student" -> {
                     check(request.method == HttpMethod.Put)
                     corrections.incrementAndGet()
+                    if (failAttendance) return@MockEngine respond("{}", HttpStatusCode.InternalServerError, headers)
                     """{"person":$student,"status":"absent","updatedAt":null}"""
                 }
                 "courses/course/students" -> "[$student]"
