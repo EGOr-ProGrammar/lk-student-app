@@ -1,11 +1,17 @@
 package com.egorroman.studentaccount
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import com.egorroman.studentaccount.data.local.ScheduleCache
 import com.egorroman.studentaccount.data.remote.ApiRequests
 import com.egorroman.studentaccount.di.startAndroidGraph
 import com.egorroman.studentaccount.domain.model.DateRange
+import com.egorroman.studentaccount.domain.model.Term
+import com.egorroman.studentaccount.feature.ResourceState
+import com.egorroman.studentaccount.feature.diary.TermSelector
 import io.ktor.client.HttpClient
 import kotlinx.datetime.LocalDate
 import org.koin.core.context.stopKoin
@@ -46,6 +52,26 @@ class DesignIntegrationTest {
         setContent { App() }
         onNodeWithContentDescription("Показать пароль").performClick()
         onNodeWithContentDescription("Скрыть пароль").assertIsDisplayed()
+    }
+
+    @Test
+    fun termSelectorRequiresAChoiceWhenActiveTermsOverlap() = runComposeUiTest {
+        val today = LocalDate(2026, 12, 12)
+        val autumn = Term("autumn", "Осень", LocalDate(2026, 9, 1), LocalDate(2026, 12, 31))
+        val intensive = Term("intensive", "Интенсив", LocalDate(2026, 12, 1), LocalDate(2026, 12, 20))
+        val terms = mutableStateOf(emptyList<Term>())
+        setContent {
+            StudentTheme {
+                Column {
+                    TermSelector(ResourceState(terms.value, false), today, {}) { Text("Выбран ${it.name}") }
+                }
+            }
+        }
+        onNodeWithText("Семестры недоступны").assertIsDisplayed()
+        runOnIdle { terms.value = listOf(autumn, intensive) }
+        onNodeWithText("Выбрать семестр").performClick()
+        onNodeWithText("Интенсив").performClick()
+        onNodeWithText("Выбран Интенсив").assertIsDisplayed()
     }
 
     @Test

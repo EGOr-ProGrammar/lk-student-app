@@ -32,14 +32,16 @@ fun TermSelector(
         if (terms.isEmpty()) {
             Text("Семестры недоступны")
         } else {
-            PickerField("Семестр", term?.name ?: "Выбрать семестр", Res.drawable.symbol_arrow_forward,
-                onClick = { expanded = true })
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                for (choice in terms) {
-                    DropdownMenuItem(text = { Text(choice.name) }, onClick = {
-                        selectedId = choice.id
-                        expanded = false
-                    })
+            Box {
+                PickerField("Семестр", term?.name ?: "Выбрать семестр", Res.drawable.symbol_arrow_forward,
+                    onClick = { expanded = true })
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    for (choice in terms) {
+                        DropdownMenuItem(text = { Text(choice.name) }, onClick = {
+                            selectedId = choice.id
+                            expanded = false
+                        })
+                    }
                 }
             }
             if (term != null) key(term.id) { content(term) }
