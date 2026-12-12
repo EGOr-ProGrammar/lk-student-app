@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.items
 import com.egorroman.studentaccount.design.Tokens
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.egorroman.studentaccount.domain.model.*
@@ -107,15 +109,32 @@ fun AttendanceJournalScreen(
                         Text(row.status.label(), style = MaterialTheme.typography.labelMedium)
                         if (id in state.pending) LinearProgressIndicator(Modifier.fillMaxWidth())
                         val choices = listOf(AttendanceStatus.Present, AttendanceStatus.Absent)
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            choices.forEachIndexed { index, status ->
-                                SegmentedButton(
-                                    selected = row.status == status,
-                                    onClick = { onStatus(id, status) },
-                                    enabled = !state.resource.loading && id !in state.pending,
-                                    shape = SegmentedButtonDefaults.itemShape(index, choices.size),
-                                    label = { Text(status.label()) },
-                                )
+                        val enabled = !state.resource.loading && id !in state.pending
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            if (maxWidth < 400.dp && LocalDensity.current.fontScale >= 1.6f) {
+                                Column {
+                                    choices.forEach { status ->
+                                        FilterChip(
+                                            selected = row.status == status,
+                                            onClick = { onStatus(id, status) },
+                                            enabled = enabled,
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = Tokens.touch),
+                                            label = { Text(status.label()) },
+                                        )
+                                    }
+                                }
+                            } else {
+                                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                                    choices.forEachIndexed { index, status ->
+                                        SegmentedButton(
+                                            selected = row.status == status,
+                                            onClick = { onStatus(id, status) },
+                                            enabled = enabled,
+                                            shape = SegmentedButtonDefaults.itemShape(index, choices.size),
+                                            label = { Text(status.label()) },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
