@@ -50,11 +50,13 @@ fun AppButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 
 @Composable
 fun LessonCard(title: String, time: String, place: String, teacher: String, featured: Boolean, onClick: () -> Unit) {
-    Card(
+    OutlinedCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(if (featured) Tokens.featuredCardRadius else Tokens.cardRadius),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = if (featured) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+        ),
     ) {
         Column(Modifier.padding(Tokens.screen), verticalArrangement = Arrangement.spacedBy(Tokens.small)) {
             if (featured) HorizontalDivider(modifier = Modifier.width(Tokens.section), color = Orange)
