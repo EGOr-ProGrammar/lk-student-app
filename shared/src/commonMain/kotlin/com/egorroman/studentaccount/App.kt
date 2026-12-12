@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.NavEntry
@@ -80,6 +81,7 @@ internal fun DesignNavigation(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val rail = maxWidth >= 600.dp
+        val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(snackbarHostState, Modifier.imePadding()) },
@@ -97,7 +99,7 @@ internal fun DesignNavigation(
                 )
             },
             bottomBar = {
-                if (!rail && tabs.isNotEmpty()) NavigationBar {
+                if (!rail && !keyboardVisible && tabs.isNotEmpty()) NavigationBar {
                     tabs.forEachIndexed { index, tab ->
                         NavigationBarItem(selected == index, { if (selected != index) leave { selected = index } }, {
                             Icon(painterResource(tabIcon(tab)), contentDescription = null)

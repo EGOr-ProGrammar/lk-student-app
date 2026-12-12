@@ -99,24 +99,26 @@ fun AttendanceJournalScreen(
             items(rows, key = { it.person.id }) { row ->
                 val id = row.person.id
                 OutlinedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(com.egorroman.studentaccount.design.Tokens.gap)) {
-                Text(row.person.name, style = MaterialTheme.typography.titleMedium)
-                if (id in state.pending) LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(row.status.label(), style = MaterialTheme.typography.labelMedium)
-                val choices = listOf(AttendanceStatus.Present, AttendanceStatus.Absent)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    choices.forEachIndexed { index, status ->
-                        SegmentedButton(
-                            selected = row.status == status,
-                            onClick = { onStatus(id, status) },
-                            enabled = !state.resource.loading && id !in state.pending,
-                            shape = SegmentedButtonDefaults.itemShape(index, choices.size),
-                            label = { Text(status.label()) },
-                        )
+                    Column(
+                        Modifier.padding(Tokens.gap),
+                        verticalArrangement = Arrangement.spacedBy(Tokens.small),
+                    ) {
+                        Text(row.person.name, style = MaterialTheme.typography.titleMedium)
+                        Text(row.status.label(), style = MaterialTheme.typography.labelMedium)
+                        if (id in state.pending) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        val choices = listOf(AttendanceStatus.Present, AttendanceStatus.Absent)
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            choices.forEachIndexed { index, status ->
+                                SegmentedButton(
+                                    selected = row.status == status,
+                                    onClick = { onStatus(id, status) },
+                                    enabled = !state.resource.loading && id !in state.pending,
+                                    shape = SegmentedButtonDefaults.itemShape(index, choices.size),
+                                    label = { Text(status.label()) },
+                                )
+                            }
+                        }
                     }
-                }
-
-                }
                 }
             }
         }

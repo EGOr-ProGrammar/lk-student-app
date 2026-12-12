@@ -9,6 +9,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.egorroman.studentaccount.design.StudentTheme
 import com.egorroman.studentaccount.design.Tokens
 import com.egorroman.studentaccount.design.components.*
+import studentaccount.shared.generated.resources.*
 
 @Preview
 @Composable
@@ -25,6 +26,7 @@ private fun DesignGallery(dark: Boolean) {
             Column(Modifier.padding(Tokens.screen), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
                 LessonCard("Методы разработки мобильных приложений", "09:05–10:40", "ауд. 318", "Иван Петров", true, {})
                 AppTextField(rememberTextFieldState(), "Логин", error = "Введите логин")
+                PickerField("Семестр", "Осень 2026", Res.drawable.symbol_arrow_forward, onClick = {})
                 AppButton("Войти", {}, busy = true)
             }
         }

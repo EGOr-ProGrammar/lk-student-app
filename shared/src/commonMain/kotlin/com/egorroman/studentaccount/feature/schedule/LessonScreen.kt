@@ -3,6 +3,8 @@ package com.egorroman.studentaccount.feature.schedule
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.egorroman.studentaccount.design.Tokens
 import com.egorroman.studentaccount.design.components.AppButton
 import com.egorroman.studentaccount.domain.model.*
 import com.egorroman.studentaccount.domain.policy.AttendancePolicy

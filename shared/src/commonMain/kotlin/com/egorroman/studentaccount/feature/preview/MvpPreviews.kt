@@ -43,7 +43,7 @@ private fun SchedulePreview() = StudentTheme {
         {}, {}, {}, {}, {}, onLesson = {})
 }
 
-@Preview
+@Preview(widthDp = 360, heightDp = 720)
 @Composable
 private fun ScheduleEmptyPreview() = StudentTheme {
     ScheduleScreen(ScheduleUiState(day, request = ResourceState(Unit, false)), {}, {}, {}, {}, {}, onLesson = {})
@@ -113,4 +113,35 @@ private fun Frame(scroll: Boolean = true, content: @Composable () -> Unit) {
             ) { content() }
         }
     }
+}
+
+@Preview(widthDp = 360, heightDp = 720, fontScale = 2f)
+@Composable
+private fun LoginLargeTextPreview() {
+    StudentTheme(darkTheme = true) {
+        Surface {
+            Box(Modifier.fillMaxSize().padding(Tokens.screen), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                com.egorroman.studentaccount.feature.auth.LoginScreen(
+                    com.egorroman.studentaccount.feature.auth.LoginUiState(
+                        busy = false, error = AppError.Validation(mapOf("password" to "Введите пароль")),
+                    ),
+                    remember { TextFieldState("student.demo") },
+                    remember { TextFieldState() },
+                    {},
+                    {},
+                )
+            }
+        }
+    }
+}
+
+@Preview(widthDp = 360, heightDp = 720)
+@Composable
+private fun GradeEditorUncertainPreview() = Frame {
+    GradeEditorScreen(
+        GradeEditorState(listOf(person), person.id, day, loading = false, ready = true,
+            error = AppError.Timeout, uncertain = true),
+        remember { TextFieldState("Контрольная работа по математическому анализу") },
+        remember { TextFieldState("5") }, false, {}, {}, {}, {}, {},
+    )
 }

@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.items
 import com.egorroman.studentaccount.design.Tokens
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.egorroman.studentaccount.design.components.AppButton
 import com.egorroman.studentaccount.design.components.AppTextField
 import com.egorroman.studentaccount.domain.model.*
@@ -79,6 +81,8 @@ fun GradeEditorScreen(
 ) {
     var studentMenu by remember { mutableStateOf(false) }
     var calendar by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val fields = (state.error as? AppError.Validation)?.fields.orEmpty()
     if (state.loading) LinearProgressIndicator()
 
@@ -121,7 +125,11 @@ fun GradeEditorScreen(
         Text("Сервер мог сохранить оценку. Проверьте журнал перед повторной отправкой.")
         AppButton("Проверить журнал", onReviewJournal)
     } else {
-        AppButton("Сохранить оценку", onSave, busy = state.saving)
+        AppButton("Сохранить оценку", {
+            focus.clearFocus()
+            keyboard?.hide()
+            onSave()
+        }, busy = state.saving)
     }
 }
 
