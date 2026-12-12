@@ -40,13 +40,13 @@ private fun SchedulePreview() = Frame {
     val row = ScheduleLessonEntity(profile.id, lesson.id, day.toString(), course.id, course.subject.name,
         teacher.name, group.name, starts.toString(), ends.toString(), lesson.place)
     ScheduleScreen(ScheduleUiState(day, rows = listOf(row), request = ResourceState(Unit, false)),
-        {}, {}, {}, {}, {}, {})
+        {}, {}, {}, {}, {}, onLesson = {})
 }
 
 @Preview
 @Composable
 private fun ScheduleEmptyPreview() = Frame {
-    ScheduleScreen(ScheduleUiState(day, request = ResourceState(Unit, false)), {}, {}, {}, {}, {}, {})
+    ScheduleScreen(ScheduleUiState(day, request = ResourceState(Unit, false)), {}, {}, {}, {}, {}, onLesson = {})
 }
 
 @Preview

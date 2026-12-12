@@ -38,7 +38,7 @@ private val light = lightColorScheme(
     primaryContainer = Beige, onPrimaryContainer = Charcoal,
     secondary = Grey, onSecondary = OffWhite,
     secondaryContainer = Beige, onSecondaryContainer = Charcoal,
-    background = Beige, onBackground = Charcoal,
+    background = OffWhite, onBackground = Charcoal,
     surface = OffWhite, onSurface = Charcoal,
     surfaceVariant = Beige, onSurfaceVariant = Grey,
     surfaceContainer = OffWhite, outline = Grey,

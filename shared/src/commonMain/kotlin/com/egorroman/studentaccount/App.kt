@@ -50,6 +50,7 @@ internal fun DesignNavigation(
     role: Role?,
     onLogout: () -> Unit = {},
     onLeaveEditor: ((() -> Unit) -> Unit)? = null,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     content: (@Composable (Route, (Route) -> Unit, () -> Unit) -> Unit)? = null,
 ) {
     val tabs = roleTabs(role)
@@ -81,8 +82,9 @@ internal fun DesignNavigation(
         val rail = maxWidth >= 600.dp
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = { SnackbarHost(snackbarHostState, Modifier.imePadding()) },
             topBar = {
-                TopAppBar(
+                if (stack.last() != Route.Login) TopAppBar(
                     title = { Text(title(stack.last())) },
                     navigationIcon = {
                         if (stack.size > 1) AppIconAction(Res.drawable.symbol_arrow_back, "Назад", { leave(::back) })

@@ -14,6 +14,7 @@ import com.egorroman.studentaccount.feature.ResourceContent
 import com.egorroman.studentaccount.feature.ResourceState
 import com.egorroman.studentaccount.feature.message
 import kotlinx.datetime.LocalDate
+import com.egorroman.studentaccount.feature.schedule.readableDate
 
 @Composable
 fun CourseListScreen(state: ResourceState<List<Course>>, reload: () -> Unit, open: (Course) -> Unit) {
@@ -91,9 +92,9 @@ fun GradeEditorScreen(
         }
     }
     fields["studentId"]?.let { Text(if (it == "invalid") "Выберите студента из списка" else it) }
-    AppTextField(title, "Название работы", Modifier.fillMaxWidth(), fields["title"]?.userText("Укажите название"))
-    AppTextField(value, "Оценка", Modifier.fillMaxWidth(), fields["value"]?.userText("Укажите оценку"))
-    TextButton(onClick = { calendar = true }, enabled = !state.saving) { Text(state.date.toString()) }
+    AppTextField(title, "Название работы", Modifier.fillMaxWidth(), fields["title"]?.userText("Укажите название"), enabled = !state.saving)
+    AppTextField(value, "Оценка", Modifier.fillMaxWidth(), fields["value"]?.userText("Укажите оценку"), enabled = !state.saving)
+    TextButton(onClick = { calendar = true }, enabled = !state.saving) { Text("Дата · ${state.date.readableDate()}") }
     fields["date"]?.let { Text(it) }
     if (calendar) {
         val picker = rememberDatePickerState(initialSelectedDateMillis = state.date.toEpochDays().toLong() * 86_400_000)

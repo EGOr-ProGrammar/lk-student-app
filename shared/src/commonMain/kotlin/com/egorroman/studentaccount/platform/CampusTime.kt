@@ -8,7 +8,8 @@ class CampusTime(
     private val clock: Clock = Clock.System,
     private val zone: TimeZone = TimeZone.of("Europe/Moscow"),
 ) {
-    fun today() = clock.now().toLocalDateTime(zone).date
+    fun now() = clock.now()
+    fun today() = now().toLocalDateTime(zone).date
 }
 
 interface NetworkStatus {

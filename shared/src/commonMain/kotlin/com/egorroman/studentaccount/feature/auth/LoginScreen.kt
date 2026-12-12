@@ -18,7 +18,6 @@ import com.egorroman.studentaccount.design.Tokens
 import com.egorroman.studentaccount.design.components.AppButton
 import com.egorroman.studentaccount.design.components.AppTextField
 import com.egorroman.studentaccount.domain.result.AppError
-import com.egorroman.studentaccount.feature.message
 import org.jetbrains.compose.resources.painterResource
 import studentaccount.shared.generated.resources.*
 
@@ -34,41 +33,56 @@ fun LoginScreen(
     val form = Modifier.widthIn(max = 480.dp).fillMaxWidth()
     val fields = (state.error as? AppError.Validation)?.fields.orEmpty()
     var visible by remember { mutableStateOf(false) }
+    val identifierFocus = remember { FocusRequester() }
     val passwordFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    if (!state.retryProfile) {
-        AppTextField(
-            identifier, "Логин", form,
-            fields["identifier"]?.let { if (it == "invalid") "Введите логин" else it },
-            enabled = !state.busy,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            onKeyboardAction = { passwordFocus.requestFocus() },
-        )
-        val passwordError = fields["password"]?.let { if (it == "invalid") "Введите пароль" else it }
-        OutlinedSecureTextField(
-            state = password,
-            modifier = form.focusRequester(passwordFocus),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(Tokens.gap),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            onKeyboardAction = { keyboard?.hide(); onSubmit() },
-            enabled = !state.busy,
-            label = { Text("Пароль") },
-            isError = passwordError != null,
-            supportingText = passwordError?.let { message -> { Text(message) } },
-            textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
-            trailingIcon = {
-                IconToggleButton(visible, { visible = it }) {
-                    Icon(
-                        painterResource(if (visible) Res.drawable.symbol_visibility_off else Res.drawable.symbol_visibility),
-                        if (visible) "Скрыть пароль" else "Показать пароль",
-                    )
-                }
-            },
-        )
+    LaunchedEffect(state.error) {
+        when {
+            "identifier" in fields -> identifierFocus.requestFocus()
+            "password" in fields -> passwordFocus.requestFocus()
+        }
     }
-    state.error?.let { Text(it.message(), color = MaterialTheme.colorScheme.error) }
-    AppButton(if (state.retryProfile) "Повторить загрузку профиля" else "Войти", onSubmit, form, state.busy)
-    if (state.retryProfile) TextButton(onClick = onReset, enabled = !state.busy) { Text("Сменить аккаунт") }
+    Column(form.padding(vertical = Tokens.section), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.small)) {
+            Icon(painterResource(Res.drawable.symbol_school), contentDescription = null,
+                tint = com.egorroman.studentaccount.design.Orange)
+            Text("Личный кабинет", style = MaterialTheme.typography.headlineMedium)
+        }
+        if (!state.retryProfile) {
+            Text("Введите логин и пароль", style = MaterialTheme.typography.bodyMedium)
+            AppTextField(
+                identifier, "Логин", Modifier.fillMaxWidth().focusRequester(identifierFocus),
+                fields["identifier"]?.let { if (it == "invalid") "Введите логин" else it },
+                enabled = !state.busy,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                onKeyboardAction = { passwordFocus.requestFocus() },
+            )
+            val passwordError = fields["password"]?.let { if (it == "invalid") "Введите пароль" else it }
+            OutlinedSecureTextField(
+                state = password,
+                modifier = Modifier.fillMaxWidth().focusRequester(passwordFocus),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(Tokens.gap),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                onKeyboardAction = { keyboard?.hide(); onSubmit() },
+                enabled = !state.busy,
+                label = { Text("Пароль") },
+                isError = passwordError != null,
+                supportingText = passwordError?.let { message -> { Text(message) } },
+                textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+                trailingIcon = {
+                    IconToggleButton(visible, { visible = it }) {
+                        Icon(
+                            painterResource(if (visible) Res.drawable.symbol_visibility_off else Res.drawable.symbol_visibility),
+                            if (visible) "Скрыть пароль" else "Показать пароль",
+                        )
+                    }
+                },
+            )
+        }
+
+        AppButton(if (state.retryProfile) "Повторить загрузку профиля" else "Войти", onSubmit, form, state.busy)
+        if (state.retryProfile) TextButton(onClick = onReset, enabled = !state.busy) { Text("Сменить аккаунт") }
+    }
 }
 
 @Preview

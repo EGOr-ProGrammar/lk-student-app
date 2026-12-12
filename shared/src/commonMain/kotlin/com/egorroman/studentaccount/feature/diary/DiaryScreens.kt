@@ -25,7 +25,7 @@ fun TermSelector(
         if (terms.isEmpty()) {
             Text("Семестры недоступны")
         } else {
-            TextButton(onClick = { expanded = true }) { Text(term?.name ?: "Выбрать семестр") }
+            TextButton(onClick = { expanded = true }) { Text(term?.let { "Семестр · ${it.name}" } ?: "Выбрать семестр") }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 for (choice in terms) {
                     DropdownMenuItem(text = { Text(choice.name) }, onClick = {

@@ -21,6 +21,7 @@ data class LoginUiState(
     val busy: Boolean = true,
     val retryProfile: Boolean = false,
     val error: AppError? = null,
+    val messageId: Long? = null,
 )
 
 class LoginViewModel(private val services: FeatureServices) : ViewModel() {
@@ -30,12 +31,15 @@ class LoginViewModel(private val services: FeatureServices) : ViewModel() {
     private var retryProfile by mutableStateOf(false)
     private val result = MutableStateFlow<AppResult<Profile>?>(null)
     private val signIn = SignIn(services.auth, services.profiles, services.sessions)
-    val state = combine(result, snapshotFlow { busy to retryProfile }) { value, flags ->
+    private var nextMessageId = 0L
+    private var messageId by mutableStateOf<Long?>(null)
+    val state = combine(result, snapshotFlow { Triple(busy, retryProfile, messageId) }) { value, flags ->
         LoginUiState(
             profile = (value as? AppResult.Success)?.value,
             busy = flags.first,
             retryProfile = flags.second,
             error = (value as? AppResult.Failure)?.error,
+            messageId = flags.third,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, LoginUiState())
 
@@ -64,6 +68,10 @@ class LoginViewModel(private val services: FeatureServices) : ViewModel() {
         }
     }
 
+    fun messageShown(id: Long) {
+        if (messageId == id) messageId = null
+    }
+
     fun logout() {
         if (busy) return
         busy = true
@@ -82,6 +90,7 @@ class LoginViewModel(private val services: FeatureServices) : ViewModel() {
                 } finally {
                     retryProfile = false
                     password.clearText()
+                    messageId = null
                     result.value = null
                     busy = false
                 }
@@ -96,6 +105,7 @@ class LoginViewModel(private val services: FeatureServices) : ViewModel() {
 
     private suspend fun finishResolution() {
         val error = (result.value as? AppResult.Failure)?.error
+        messageId = if (error != null && error !is AppError.Validation) ++nextMessageId else null
         if (error == AppError.Unauthenticated) services.sessions.replace(null)
         retryProfile = error != null && services.sessions.read() != null
         if (retryProfile || result.value is AppResult.Success) password.clearText()

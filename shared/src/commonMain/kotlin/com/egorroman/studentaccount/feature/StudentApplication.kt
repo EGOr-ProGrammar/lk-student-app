@@ -1,5 +1,6 @@
 package com.egorroman.studentaccount.feature
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -30,12 +31,14 @@ fun StudentApplication(services: FeatureServices?, configurationError: String? =
             val login = viewModel { LoginViewModel(services) }
             val session by login.state.collectAsStateWithLifecycle()
             val profile = session.profile
+            val snackbar = remember { SnackbarHostState() }
             key(profile?.id) {
                 var gradesRevision by remember { mutableIntStateOf(0) }
                 var editor by remember { mutableStateOf<GradeEditorViewModel?>(null) }
                 var pendingNavigation by remember { mutableStateOf<(() -> Unit)?>(null) }
                 DesignNavigation(
                     role = profile?.role,
+                    snackbarHostState = snackbar,
                     onLogout = login::logout,
                     onLeaveEditor = { action ->
                         val currentEditor = editor
@@ -45,6 +48,11 @@ fun StudentApplication(services: FeatureServices?, configurationError: String? =
                     },
                 ) { route, open, back ->
                     if (profile == null) {
+                        val error = session.error
+                        val messageId = session.messageId
+                        if (error != null && messageId != null) {
+                            UiMessageEffect(snackbar, messageId, error.message(), login::messageShown)
+                        }
                         LoginScreen(session, login.identifier, login.password, login::submit, login::logout)
                     } else {
                         StudentDestination(
@@ -90,7 +98,7 @@ private fun StudentDestination(
             val model = viewModel { ScheduleViewModel(profile, services) }
             val state by model.state.collectAsStateWithLifecycle()
             ExpiredSession(state.request.error, onSessionExpired)
-            ScheduleScreen(state, model::setMode, model::shift, model::selectDate, model::today, model::reload) {
+            ScheduleScreen(state, model::setMode, model::shift, model::selectDate, model::today, model::reload, currentTime = services.time::now) {
                 open(Route.Lesson(it.lessonId, it.campusDate))
             }
         }
@@ -108,14 +116,7 @@ private fun StudentDestination(
             ExpiredSession(state.resource.error ?: state.failures.values.firstOrNull { it == AppError.Unauthenticated }, onSessionExpired)
             AttendanceJournalScreen(state, model::load, model::mark)
         }
-        Route.Profile -> {
-            ProfileScreen(profile)
-            if (profile.role == Role.Staff) {
-                WithTerm(services, onSessionExpired) { term ->
-                    CourseDestination(term.id, services, onSessionExpired) { open(Route.Gradebook(it.id, term.id)) }
-                }
-            }
-        }
+        Route.Profile -> ProfileScreen(profile)
         Route.Courses -> WithTerm(services, onSessionExpired) { term ->
             CourseDestination(term.id, services, onSessionExpired) { open(Route.Gradebook(it.id, term.id)) }
         }

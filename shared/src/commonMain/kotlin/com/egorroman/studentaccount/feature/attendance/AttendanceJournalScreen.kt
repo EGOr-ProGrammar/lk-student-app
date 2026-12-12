@@ -86,7 +86,10 @@ fun AttendanceJournalScreen(
         if (rows.isEmpty()) Text("В журнале пока нет студентов")
         for (row in rows) {
             val id = row.person.id
+            OutlinedCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(com.egorroman.studentaccount.design.Tokens.gap)) {
             Text(row.person.name, style = MaterialTheme.typography.titleMedium)
+            if (id in state.pending) LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(row.status.label(), style = MaterialTheme.typography.labelMedium)
             val choices = listOf(AttendanceStatus.Present, AttendanceStatus.Absent)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -101,6 +104,8 @@ fun AttendanceJournalScreen(
                 }
             }
             state.failures[id]?.let { Text(it.message(), color = MaterialTheme.colorScheme.error) }
+            }
+            }
         }
     }
 }
