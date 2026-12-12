@@ -111,7 +111,7 @@ class GradeEditorViewModel(
                         saving = false,
                         error = result.error,
                         pendingError = result.error.takeUnless { it is AppError.Validation }?.let(::PendingUiError),
-                        uncertain = original == null && (result.error == AppError.Timeout || result.error == AppError.Offline),
+                        uncertain = result.error == AppError.Timeout || result.error == AppError.Offline,
                     )
                 }
             }

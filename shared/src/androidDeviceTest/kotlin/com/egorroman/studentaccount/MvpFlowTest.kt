@@ -88,6 +88,40 @@ class MvpFlowTest {
     }
 
     @Test
+    fun uncertainGradeCreationRequiresCheckingTheJournal() {
+        Fixture(staff = true, loseGradeResponse = true).use { fixture ->
+            runComposeUiTest {
+                setContent { StudentApplication(fixture.services) }
+                awaitText("Логин")
+                onNodeWithText("Логин").performTextInput("staff")
+                onNodeWithText("Пароль").performTextInput("secret")
+                onNodeWithText("Войти").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+                awaitText("Дисциплины")
+                onNodeWithText("Дисциплины").performClick()
+                awaitText("Математика")
+                onNodeWithText("Математика").performClick()
+                awaitText("Добавить оценку")
+                onNodeWithText("Добавить оценку").performClick()
+                awaitText("Выбрать студента")
+                onNodeWithText("Выбрать студента").performClick()
+                awaitText("Иван Петров")
+                onNodeWithText("Иван Петров").performClick()
+                onNodeWithText("Название работы").performTextInput("Контрольная")
+                onNode(hasText("Оценка") and hasSetTextAction()).performTextInput("5")
+                onNodeWithText("Сохранить оценку").performScrollTo().assertIsDisplayed()
+                    .performSemanticsAction(SemanticsActions.OnClick)
+                awaitText("Проверить журнал")
+                onNodeWithText("Сохранить оценку").assertDoesNotExist()
+                onNodeWithText("Проверить журнал").performScrollTo()
+                    .performSemanticsAction(SemanticsActions.OnClick)
+                awaitText("Контрольная")
+                onNodeWithText("5").assertIsDisplayed()
+            }
+            assertEquals(1, fixture.writes.get())
+        }
+    }
+
+    @Test
     fun staffSignsInAndCreatesGrade() {
         Fixture(staff = true).use { fixture ->
             runComposeUiTest {
@@ -204,7 +238,11 @@ class MvpFlowTest {
         }
     }
 
-    private class Fixture(staff: Boolean, private val failAttendance: Boolean = false) : AutoCloseable {
+    private class Fixture(
+        staff: Boolean,
+        private val failAttendance: Boolean = false,
+        private val loseGradeResponse: Boolean = false,
+    ) : AutoCloseable {
         private val signedInRole = AtomicReference(if (staff) "staff" else "student")
         private val context = InstrumentationRegistry.getInstrumentation().targetContext
         private val directory = Files.createTempDirectory(context.cacheDir.toPath(), "mvp").toFile()
@@ -259,6 +297,7 @@ class MvpFlowTest {
                 "courses/course/grades" -> if (request.method == HttpMethod.Post) {
                     check(request.body.toByteArray().decodeToString().contains("Контрольная"))
                     writes.incrementAndGet()
+                    if (loseGradeResponse) throw kotlinx.io.IOException("Test connection lost after save")
                     return@MockEngine respond(grade, HttpStatusCode.Created, headers)
                 } else if (writes.get() > 0) "[${gradeWithValue(savedValue.get())}]" else "[]"
                 "courses/course/grades/grade" -> {
