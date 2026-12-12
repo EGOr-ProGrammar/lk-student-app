@@ -108,8 +108,7 @@ class MvpFlowTest {
                 onNodeWithText("Иван Петров").performClick()
                 onNodeWithText("Название работы").performTextInput("Контрольная")
                 onNode(hasText("Оценка") and hasSetTextAction()).performTextInput("5")
-                onNodeWithText("Сохранить оценку").performScrollTo().assertIsDisplayed()
-                    .performSemanticsAction(SemanticsActions.OnClick)
+                saveGradeAfterScrolling()
                 awaitText("Проверить журнал")
                 onNodeWithText("Сохранить оценку").assertDoesNotExist()
                 onNodeWithText("Проверить журнал").performScrollTo()
@@ -155,8 +154,7 @@ class MvpFlowTest {
                 awaitText("Отбросить изменения?")
                 onNodeWithText("Продолжить редактирование").performClick()
                 onNodeWithText("Контрольная").assertExists()
-                onNodeWithText("Сохранить оценку").performScrollTo().assertIsDisplayed()
-                    .performSemanticsAction(SemanticsActions.OnClick)
+                saveGradeAfterScrolling()
                 awaitText("Добавить оценку")
                 awaitText("Контрольная")
                 onNodeWithText("5").assertIsDisplayed()
@@ -166,14 +164,12 @@ class MvpFlowTest {
                 onNodeWithText("Выбрать студента").assertDoesNotExist()
                 val valueField = onNode(hasText("Оценка") and hasSetTextAction())
                 valueField.performTextReplacement("9")
-                onNodeWithText("Сохранить оценку").performScrollTo().assertIsDisplayed()
-                    .performSemanticsAction(SemanticsActions.OnClick)
+                saveGradeAfterScrolling()
                 awaitText("Допустимая оценка от 2 до 5")
                 valueField.assertTextContains("9")
                 onNodeWithText("Контрольная").assertExists()
                 valueField.performTextReplacement("4")
-                onNodeWithText("Сохранить оценку").performScrollTo().assertIsDisplayed()
-                    .performSemanticsAction(SemanticsActions.OnClick)
+                saveGradeAfterScrolling()
                 awaitText("Добавить оценку")
                 onNodeWithText("4").assertIsDisplayed()
             }
@@ -228,6 +224,15 @@ class MvpFlowTest {
                 onNodeWithText("Профиль").assertDoesNotExist()
             }
         }
+    }
+
+    private fun ComposeUiTest.saveGradeAfterScrolling() {
+        val save = onNodeWithText("Сохранить оценку")
+        waitUntil(timeoutMillis = 5_000) {
+            save.performScrollTo()
+            save.isDisplayed()
+        }
+        save.performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun ComposeUiTest.awaitText(text: String) {
