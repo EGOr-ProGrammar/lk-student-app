@@ -48,7 +48,7 @@ fun ScheduleScreen(
     val period = SchedulePolicy.range(state.date, state.mode == ScheduleMode.Week)
     val periodLabel = if (state.mode == ScheduleMode.Week) {
         "${period.from.readableDate()} – ${period.to.readableDate()}"
-    } else state.date.readableDate()
+    } else state.date.readableDate(includeWeekday = true)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(Tokens.screen),
@@ -124,10 +124,13 @@ internal fun campusClock(timestamp: String): String {
 private fun clockTime(hour: Int, minute: Int): String =
     "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"
 
-internal fun LocalDate.readableDate(): String {
+internal fun LocalDate.readableDate(includeWeekday: Boolean = false): String {
     val months = listOf("января", "февраля", "марта", "апреля", "мая", "июня",
         "июля", "августа", "сентября", "октября", "ноября", "декабря")
-    return "$day ${months[month.ordinal]}"
+    val date = "$day ${months[month.ordinal]}"
+    if (!includeWeekday) return date
+    val weekdays = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+    return "${weekdays[dayOfWeek.ordinal]}, $date"
 }
 
 internal fun featuredLesson(rows: List<ScheduleLessonEntity>, now: Instant): ScheduleLessonEntity? =

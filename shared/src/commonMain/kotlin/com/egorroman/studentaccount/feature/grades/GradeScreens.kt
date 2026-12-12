@@ -43,7 +43,7 @@ data class Gradebook(val students: List<Ref>, val grades: List<Grade>)
 @Composable
 fun GradebookScreen(state: ResourceState<Gradebook>, reload: () -> Unit, edit: (Grade?) -> Unit) {
     ResourceContent(state, reload) { book ->
-        AppButton("Добавить оценку", { edit(null) })
+        AppButton("Добавить оценку", { edit(null) }, icon = Res.drawable.symbol_add)
         if (book.students.isEmpty()) Text("В дисциплине пока нет студентов")
         val byStudent = remember(book.grades) { book.grades.groupBy { it.data.studentId } }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(Tokens.small)) {

@@ -38,10 +38,14 @@ fun AppTextField(
 }
 
 @Composable
-fun AppButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
+fun AppButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false, icon: DrawableResource? = null) {
     Button(onClick = onClick, modifier = modifier.heightIn(min = Tokens.touch), enabled = !busy) {
         if (busy) {
             CircularProgressIndicator(modifier = Modifier.size(Tokens.gap), color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.width(Tokens.small))
+        }
+        if (!busy && icon != null) {
+            Icon(painterResource(icon), contentDescription = null)
             Spacer(Modifier.width(Tokens.small))
         }
         Text(label)

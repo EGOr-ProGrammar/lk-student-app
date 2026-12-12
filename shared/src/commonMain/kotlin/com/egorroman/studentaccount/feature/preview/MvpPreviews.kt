@@ -145,3 +145,39 @@ private fun GradeEditorUncertainPreview() = Frame {
         remember { TextFieldState("5") }, false, {}, {}, {}, {}, {},
     )
 }
+@Preview(widthDp = 360, heightDp = 720)
+@Composable
+private fun ScheduleCachedAfterFailurePreview() = StudentTheme {
+    val row = ScheduleLessonEntity(
+        profile.id, lesson.id, day.toString(), course.id,
+        "Современные методы проектирования пользовательских интерфейсов",
+        teacher.name, group.name, starts.toString(), ends.toString(), lesson.place,
+    )
+    ScheduleScreen(
+        ScheduleUiState(day, rows = listOf(row), fetchedAt = starts.toEpochMilliseconds(),
+            request = ResourceState(loading = false, error = AppError.Offline)),
+        {}, {}, {}, {}, {}, currentTime = { starts }, onLesson = {},
+    )
+}
+
+@Preview(widthDp = 360, heightDp = 720)
+@Composable
+private fun AttendanceRowFailurePreview() = StudentTheme {
+    androidx.compose.material3.Scaffold(
+        snackbarHost = {
+            androidx.compose.material3.Snackbar {
+                androidx.compose.material3.Text("${person.name}. Нет связи с сервером")
+            }
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(Tokens.screen)) {
+            AttendanceJournalScreen(
+                AttendanceJournalState(
+                    resource = ResourceState(listOf(Attendance(person, AttendanceStatus.Present, null)), false),
+                    failures = mapOf(person.id to AppError.Offline),
+                ),
+                {}, { _, _ -> },
+            )
+        }
+    }
+}
