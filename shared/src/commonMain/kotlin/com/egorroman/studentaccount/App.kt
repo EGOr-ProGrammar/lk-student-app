@@ -13,6 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.NavEntry
@@ -81,7 +83,9 @@ internal fun DesignNavigation(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val rail = maxWidth >= 600.dp
-        val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        val density = LocalDensity.current
+        val keyboardVisible = WindowInsets.ime.getBottom(density) > 0
+        val compactLabels = density.fontScale >= 1.6f
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(snackbarHostState, Modifier.imePadding()) },
@@ -103,7 +107,7 @@ internal fun DesignNavigation(
                     tabs.forEachIndexed { index, tab ->
                         NavigationBarItem(selected == index, { if (selected != index) leave { selected = index } }, {
                             Icon(painterResource(tabIcon(tab)), contentDescription = null)
-                        }, label = { Text(title(tab)) })
+                        }, label = { NavigationLabel(tab, compactLabels) })
                     }
                 }
             },
@@ -113,7 +117,7 @@ internal fun DesignNavigation(
                     tabs.forEachIndexed { index, tab ->
                         NavigationRailItem(selected == index, { if (selected != index) leave { selected = index } }, {
                             Icon(painterResource(tabIcon(tab)), contentDescription = null)
-                        }, label = { Text(title(tab)) })
+                        }, label = { NavigationLabel(tab, compactLabels) })
                     }
                 }
                 NavDisplay(
@@ -215,4 +219,16 @@ private fun Route.isListRoute(): Boolean = when (this) {
     Route.Schedule, Route.Courses, Route.Diary, is Route.Gradebook, is Route.DiaryCourse,
     is Route.AttendanceJournal -> true
     else -> false
+}
+
+@Composable
+private fun NavigationLabel(route: Route, compact: Boolean) {
+    val fullLabel = title(route)
+    val visibleLabel = if (compact) when (route) {
+        Route.Schedule -> "Пары"
+        Route.Courses -> "Курсы"
+        else -> fullLabel
+    } else fullLabel
+    if (fullLabel == visibleLabel) Text(fullLabel)
+    else Text(visibleLabel, Modifier.clearAndSetSemantics { contentDescription = fullLabel })
 }
