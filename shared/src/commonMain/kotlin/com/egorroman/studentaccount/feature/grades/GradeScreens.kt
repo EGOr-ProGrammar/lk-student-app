@@ -29,7 +29,7 @@ fun CourseListScreen(state: ResourceState<List<Course>>, reload: () -> Unit, ope
         LazyColumn {
             items(courses, key = { it.id }) { course ->
                 ListItem(
-                    headlineContent = { Text(course.subject.name) },
+                    content = { Text(course.subject.name) },
                     supportingContent = { Text(course.group.name) },
                     modifier = Modifier.clickable { open(course) },
                 )
@@ -55,7 +55,7 @@ fun GradebookScreen(state: ResourceState<Gradebook>, reload: () -> Unit, edit: (
                 }
                 items(grades, key = { "grade/${it.id}" }) { grade ->
                     ListItem(
-                        headlineContent = { Text(grade.data.title) },
+                        content = { Text(grade.data.title) },
                         supportingContent = { Text(grade.data.date.readableDate()) },
                         trailingContent = { Text(grade.data.value) },
                         modifier = Modifier.clickable { edit(grade) },

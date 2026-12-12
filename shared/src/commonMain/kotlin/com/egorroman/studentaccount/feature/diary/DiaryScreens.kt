@@ -60,7 +60,7 @@ fun DiaryScreen(
         LazyColumn {
             items(courses.entries.toList(), key = { it.key.id }) { (course, grades) ->
                 ListItem(
-                    headlineContent = { Text(course.subject.name) },
+                    content = { Text(course.subject.name) },
                     supportingContent = { Text(if (grades.isEmpty()) "Пока без оценок" else "Оценок: ${grades.size}") },
                     modifier = Modifier.clickable { open(course) },
                 )
@@ -85,7 +85,7 @@ fun DiaryCourseScreen(
             LazyColumn {
                 items(entry.value.sortedByDescending { it.data.date }, key = { it.id }) { grade ->
                     ListItem(
-                        headlineContent = { Text(grade.data.title) },
+                        content = { Text(grade.data.title) },
                         supportingContent = { Text(grade.data.date.readableDate()) },
                         trailingContent = { Text(grade.data.value, style = MaterialTheme.typography.titleLarge) },
                     )
