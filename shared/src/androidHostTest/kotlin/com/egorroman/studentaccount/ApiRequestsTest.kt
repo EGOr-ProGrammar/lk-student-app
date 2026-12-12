@@ -1,5 +1,6 @@
 package com.egorroman.studentaccount
 
+import com.egorroman.studentaccount.data.remote.isSupportedApiUrl
 import com.egorroman.studentaccount.data.remote.ApiRequests
 import com.egorroman.studentaccount.data.remote.createApiClient
 import com.egorroman.studentaccount.domain.model.Session
@@ -17,6 +18,15 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 
 class ApiRequestsTest {
+    @Test
+    fun onlyExplicitDebugLoopbackCanUseHttp() {
+        val loopback = "http://127.0.0.1:18004/api/v1/"
+        assertEquals(false, isSupportedApiUrl(loopback))
+        assertEquals(true, isSupportedApiUrl(loopback, allowLocalDeviceApi = true))
+        assertEquals(false, isSupportedApiUrl("http://example.test/api/v1/", allowLocalDeviceApi = true))
+        assertEquals(true, isSupportedApiUrl("https://example.test/api/v1/"))
+    }
+
     @Test
     fun sendsBearerAndMapsClosedCheckIn() = runTest {
         val engine = MockEngine { request ->

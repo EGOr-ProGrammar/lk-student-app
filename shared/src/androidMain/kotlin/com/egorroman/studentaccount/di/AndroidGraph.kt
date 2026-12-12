@@ -20,7 +20,7 @@ import org.koin.core.annotation.Single
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.startKoin
 
-class ApiConfiguration(val baseUrl: String)
+class ApiConfiguration(val baseUrl: String, val allowLocalDeviceApi: Boolean)
 
 @Module
 class AndroidPlatformModule {
@@ -32,7 +32,7 @@ class AndroidPlatformModule {
     @Single fun scheduleCache(database: StudentDatabase) = ScheduleCache(database)
     @Single fun api(client: HttpClient, sessions: SessionStore) = ApiRequests(client, sessions)
     @Single fun campusTime() = CampusTime()
-    @Single fun http(configuration: ApiConfiguration) = createApiClient(OkHttp.create(), configuration.baseUrl)
+    @Single fun http(configuration: ApiConfiguration) = createApiClient(OkHttp.create(), configuration.baseUrl, configuration.allowLocalDeviceApi)
 }
 
 @KoinApplication(modules = [AndroidPlatformModule::class])
@@ -41,6 +41,6 @@ class AndroidGraph
 fun startAndroidGraph(context: Context, baseUrl: String) = startKoin<AndroidGraph> {
     modules(module {
         single<Context> { context.applicationContext }
-        single { ApiConfiguration(baseUrl) }
+        single { ApiConfiguration(baseUrl, context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) }
     })
 }

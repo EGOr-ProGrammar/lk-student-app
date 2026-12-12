@@ -12,8 +12,14 @@ import kotlinx.serialization.json.Json
 
 val apiJson = Json { ignoreUnknownKeys = true }
 
-fun createApiClient(engine: HttpClientEngine, baseUrl: String): HttpClient {
-    require(baseUrl.startsWith("https://") && baseUrl.endsWith("/api/v1/"))
+private const val localDeviceApi = "http://127.0.0.1:18004/api/v1/"
+
+fun isSupportedApiUrl(baseUrl: String, allowLocalDeviceApi: Boolean = false): Boolean =
+    (baseUrl.startsWith("https://") && baseUrl.endsWith("/api/v1/")) ||
+        (allowLocalDeviceApi && baseUrl == localDeviceApi)
+
+fun createApiClient(engine: HttpClientEngine, baseUrl: String, allowLocalDeviceApi: Boolean = false): HttpClient {
+    require(isSupportedApiUrl(baseUrl, allowLocalDeviceApi))
     return HttpClient(engine) {
         expectSuccess = false
         defaultRequest { url(baseUrl) }

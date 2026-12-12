@@ -27,10 +27,11 @@ private object RuntimeGraph {
         services?.let { return it }
         val metadata = context.packageManager.getApplicationInfo(
             context.packageName,
-            PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
+            PackageManager.GET_META_DATA,
         ).metaData
         val base = metadata?.getString("studentAccountApiBaseUrl").orEmpty().trim()
-        if (!base.startsWith("https://") || !base.endsWith("/api/v1/")) return null
+        val debug = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (!com.egorroman.studentaccount.data.remote.isSupportedApiUrl(base, debug)) return null
         return startFeatureServices(context, base).also { services = it }
     }
 }

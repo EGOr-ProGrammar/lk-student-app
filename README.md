@@ -35,10 +35,12 @@ Run the second command with an API 31+ emulator or connected device visible to a
 The APK is at androidApp/build/outputs/apk/debug/androidApp-debug.apk.
 ## Connect Android to the pilot API
 
-Set the HTTPS base URL ending in /api/v1/ with the Gradle property studentApiBaseUrl.
-Example on Windows:
+Debug builds default to the local API at http://127.0.0.1:18004/api/v1/.
+With the API listening on the host loopback, connect a phone or emulator through ADB:
 
-    gradlew.bat :androidApp:assembleDebug "-PstudentApiBaseUrl=https://your-staging-host/api/v1/"
+    adb -s DEVICE_SERIAL reverse tcp:18004 tcp:18004
+    gradlew.bat :androidApp:assembleDebug
 
-Use the reachable staging hostname. The APK with no property displays a configuration
-message. The Android instrumentation tests inject MockEngine and run without a staging server.
+Reapply the reverse mapping after reconnecting the device. For staging or release, supply the HTTPS base URL explicitly:
+
+    gradlew.bat :androidApp:assembleRelease "-PstudentApiBaseUrl=https://your-staging-host/api/v1/"

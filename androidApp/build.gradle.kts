@@ -28,7 +28,9 @@ android {
     }
 
     defaultConfig {
-        manifestPlaceholders["studentAccountApiBaseUrl"] = providers.gradleProperty("studentApiBaseUrl").orElse("").get()
+        providers.gradleProperty("studentApiBaseUrl").orNull?.let {
+            manifestPlaceholders["studentAccountApiBaseUrl"] = it
+        }
         applicationId = "com.egorroman.studentaccount"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
@@ -41,6 +43,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            manifestPlaceholders["studentAccountApiBaseUrl"] = providers.gradleProperty("studentApiBaseUrl")
+                .orElse("http://127.0.0.1:18004/api/v1/").get()
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
