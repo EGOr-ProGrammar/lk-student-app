@@ -38,6 +38,19 @@ import kotlin.time.Instant
 @OptIn(ExperimentalTestApi::class)
 class MvpFlowTest {
     @Test
+    fun missingCredentialsMoveFocusToTheLoginField() {
+        Fixture(staff = false).use { fixture ->
+            runComposeUiTest {
+                setContent { StudentApplication(fixture.services) }
+                awaitText("Логин")
+                onNodeWithText("Войти").performSemanticsAction(SemanticsActions.OnClick)
+                awaitText("Введите логин")
+                onNode(hasText("Логин") and hasSetTextAction()).assertIsFocused()
+            }
+        }
+    }
+
+    @Test
     fun studentSignsInChecksInAndReadsDiary() {
         Fixture(staff = false).use { fixture ->
             runComposeUiTest {

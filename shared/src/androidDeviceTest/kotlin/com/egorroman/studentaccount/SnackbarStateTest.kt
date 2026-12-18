@@ -2,6 +2,7 @@ package com.egorroman.studentaccount
 
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,7 +27,9 @@ class SnackbarStateTest {
         val host = SnackbarHostState()
         val acknowledged = mutableListOf<PendingUiError>()
         var queue by mutableStateOf(listOf(first, second))
+        var screenTitle by mutableStateOf("Расписание")
         setContent {
+            Text(screenTitle)
             SnackbarHost(host)
             ErrorSnackbar(host, queue.firstOrNull()) { message ->
                 acknowledged += message
@@ -37,7 +40,16 @@ class SnackbarStateTest {
         val text = "Нет связи с сервером"
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText(text).assertIsDisplayed()
-        runOnIdle { host.currentSnackbarData?.dismiss() }
+        val current = runOnIdle {
+            val showing = requireNotNull(host.currentSnackbarData)
+            screenTitle = "Занятие"
+            showing
+        }
+        onNodeWithText("Занятие").assertIsDisplayed()
+        runOnIdle {
+            assertSame(current, host.currentSnackbarData)
+            requireNotNull(host.currentSnackbarData).dismiss()
+        }
         waitUntil(timeoutMillis = 5_000) { runOnIdle { acknowledged.size == 1 } }
         waitUntil(timeoutMillis = 5_000) { runOnIdle { host.currentSnackbarData != null } }
         runOnIdle {

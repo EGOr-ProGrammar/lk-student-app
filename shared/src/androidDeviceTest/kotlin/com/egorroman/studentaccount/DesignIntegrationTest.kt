@@ -5,11 +5,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.performScrollToIndex
 import com.egorroman.studentaccount.data.local.ScheduleCache
 import com.egorroman.studentaccount.data.remote.ApiRequests
 import com.egorroman.studentaccount.di.startAndroidGraph
 import com.egorroman.studentaccount.domain.model.DateRange
 import com.egorroman.studentaccount.domain.model.Term
+import com.egorroman.studentaccount.domain.model.Ref
+import com.egorroman.studentaccount.feature.grades.Gradebook
+import com.egorroman.studentaccount.feature.grades.GradebookScreen
 import com.egorroman.studentaccount.feature.ResourceState
 import com.egorroman.studentaccount.feature.diary.TermSelector
 import io.ktor.client.HttpClient
@@ -72,6 +77,21 @@ class DesignIntegrationTest {
         onNodeWithText("Выбрать семестр").performClick()
         onNodeWithText("Интенсив").performClick()
         onNodeWithText("Выбран Интенсив").assertIsDisplayed()
+    }
+
+    @Test
+    fun gradebookShowsAnEmptyGroupAndCanReachTheEndOfALargeGroup() = runComposeUiTest {
+        val people = (1..80).map { Ref("student-$it", "Студент $it") }
+        val book = mutableStateOf(Gradebook(emptyList(), emptyList()))
+        setContent {
+            StudentTheme {
+                Column { GradebookScreen(ResourceState(book.value, false), {}, {}) }
+            }
+        }
+        onNodeWithText("В дисциплине пока нет студентов").assertIsDisplayed()
+        runOnIdle { book.value = Gradebook(people, emptyList()) }
+        onNode(hasScrollToIndexAction()).performScrollToIndex(79)
+        onNodeWithText("Студент 80").assertIsDisplayed()
     }
 
     @Test
